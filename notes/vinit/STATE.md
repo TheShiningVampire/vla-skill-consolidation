@@ -25,15 +25,18 @@
   config, `configs/training/mot_n25_sweep_lr2p5e-05.yaml` (name kept so the recipe is byte-identical across tasks);
   the step count is chosen per teacher by the selection rollouts. Lost: no evidence on whether 5e-5 or 1e-4 is better.
   Cancelled 11304703-06 (5e-5, 1e-4) before they started.
-- Teachers (race katef vs preempt, from .worktrees/run-494465c):
+- Teachers (race katef vs preempt). t035 from .worktrees/run-494465c; the rest from .worktrees/run-ff32201 with
+  SELECT_STEPS="1000 2000 3000" (3 checkpoints x 20 selection episodes, to finish overnight). First submission of the
+  four (11304861-68) failed in 2 s: the trainer lock in outputs/ allowed one training run across all nodes. Fixed in
+  ff32201 (job-local CLVLA_TRAINING_LOCK_DIR).
 
   | Task | katef job | preempt job |
   |---|---|---|
-  | t035 | 11304701 (running) | 11304702 (cancelled) |
-  | t063 | 11304861 | 11304862 |
-  | t042 | 11304863 | 11304864 |
-  | t003 | 11304865 | 11304866 |
-  | t016 | 11304867 | 11304868 |
+  | t035 | 11304701 (running, babel-z9-16) | 11304702 (cancelled) |
+  | t063 | 11304893 | 11304894 |
+  | t042 | 11304895 | 11304896 |
+  | t003 | 11304897 | 11304898 |
+  | t016 | 11304899 | 11304900 |
 
 - Earlier plan (superseded): LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
 
