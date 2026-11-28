@@ -1,0 +1,34 @@
+{
+ "experiment": "Continual MoT student pilot, t035 -> t063 (configs/cl_mot/pilot2-*.yaml)",
+ "written": "2026-11-28, before any pilot2 training or evaluation",
+ "author": "Vinit Awale",
+ "arms": ["pilot2-seqbc", "pilot2-er-r10", "pilot2-er-r100", "pilot2-er-r1000", "pilot2-opd-r10", "pilot2-opd-r100", "pilot2-opd-r1000"],
+ "fixed_settings": {
+  "stage1_student": "n25 MoT teacher t035 (s3000), held-out 24/25 ODE",
+  "stage2": "2000 steps, batch 32 (16 current + 16 replay when replaying), AdamW lr 2.5e-5 warmup 150 cosine to 2.5e-6, EMA 0.99, clip 1.0, seed 0",
+  "opd": "current: BC + 1.0 * velocity MSE to teacher t063; replay: 1.0 * velocity MSE to teacher t035; dims 0-6; shared (x_t, t)",
+  "er": "BC on current and replay samples",
+  "replay": "replay_per_task frames of t035 train demos demo_0..24, fixed seed, no held-out data",
+  "checkpoint": "the final EMA weights of stage 2; no selection",
+  "evaluation": "held-out n25 starts demo_25..49, ODE, 25 episodes per task, same starts and noise seeds for every arm (paired); Wilson 95% intervals",
+  "oracle_routing": "teachers on their own task: t035 24/25, t063 25/25 ODE (already measured)"
+ },
+ "definitions": {
+  "retention": "t035 success after stage 2 (out of 25)",
+  "plasticity": "t063 success after stage 2 (out of 25)",
+  "forgetting": "24 - retention (stage-1 t035 score 24/25)"
+ },
+ "preconditions": {
+  "P1_forgetting_exists": "pilot2-seqbc retention <= 16/25 (a drop of at least 8). If not, forgetting with a frozen VLM is too weak at this budget: report it and rethink budgets before scaling."
+ },
+ "primary_claim": {
+  "C1": "pilot2-opd-r10 retention >= pilot2-er-r10 retention + 4"
+ },
+ "secondary": {
+  "S1": "pilot2-opd-r100 retention >= 20 AND plasticity >= 21 (teacher t063 25 - 4)",
+  "S2": "pilot2-opd-r100 retention >= pilot2-er-r100 retention - 2 (a tie is the expected outcome; ER-100 may already be at the ceiling)",
+  "S3": "plasticity of every replay arm >= pilot2-seqbc plasticity - 4 (replay and distillation do not block the new task)"
+ },
+ "decision": "Scale to the 5-task sequence with replay none/10/100/1000 for ER and OPD (and LwF) if P1 holds. C1 decides whether OPD is the headline method or a tie with ER; failures are reported as failures.",
+ "not_allowed": "No arm, lambda, step count or checkpoint is chosen on held-out starts; reserved seeds 12000-12007, 13000-13007, 15000 unused."
+}
