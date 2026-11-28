@@ -111,4 +111,14 @@
 - n10 teachers: prep n10 done; t035 11311444, t063 11311447 (preempt), t042 11311448 running; t003, t016 pending.
   A background loop deletes each n10 run's train checkpoints/ once its training is completed (disk: 192 G free at
   14:05 EST; n10 peak would otherwise be ~170 G).
+- 18:20 EST: background waits had expired (I was idle 15:38-18:20). Disk was full (6.7 G free): the n10 checkpoint
+  cleanup loop had hit its 2 h limit. Removed train checkpoints of completed n10 runs t035, t042, t016 (t003's at 15:51);
+  t063 (still training) completed its step-2750 save after that and resumed; 61 G free at 18:24.
+- Pilot in-job evaluations (secondary, mixed GPU types; t035 / t063 out of 25): seqbc 15/24 (stage-1 on the same A6000:
+  22/0), er-r10 23/25, opd-r10 25/25, lwf-r10 25/24, opd-r10-s1 25/25, opd-r10-s2 25/24, er-r100 25/24, opd-r100 25/25,
+  er-r1000 25/25, opd-r1000 24/25. er-r10-s1 and er-r10-s2 were preempted and are pending (preempt requeue).
+- Joint evaluation (preregistered numbers, amendment 1): job 11314617 (katef, babel-z9-16, RTX PRO 6000) on stage1 +
+  10 finished arms -> outputs/cl_mot/joint_pilot2/{eval.jsonl, eval.txt}; the two ER seeds get appended when done.
+- n10 finisher: scripts/mot/finish_teachers.sh running in the session (picks step, held-out with PROFILE=n10, removes
+  non-chosen npz, uploads n10/ to HF). t003 chose s750 (40/40); held-out job 11314638/39.
 
