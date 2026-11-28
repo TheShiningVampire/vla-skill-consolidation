@@ -16,16 +16,18 @@
   - An LR sweep on t035 first: 2.5e-5, 5e-5 and 1e-4 (the last as an overfit probe). All three use EMA 0.99, batch 32, 3000 steps, warmup 150, cosine to 10%, a save plus fp32 expert export every 250 steps, and no held-out validation loss.
   - Selection: ODE rollouts on official selection init states 0-9 × 2 noise draws per checkpoint.
 
-## Running (code frozen at commit 209b9f6 in .worktrees/run-209b9f6; jobs are submitted from there)
+## Running (code frozen at commit 494465c in .worktrees/run-494465c; jobs are submitted from there)
 - Setup: done (job 11304426). Envs, pi05_libero, the 5 tasks' demos, unit tests and frozen hashes all OK.
-- Data prep: job 11304441 (katef, babel-z9-16, RTX PRO 6000) re-renders and converts t35, t63, t42, t3 and t16 (n25).
-- LR sweep on t035: races katef vs preempt, after prep succeeds (afterok:11304441).
+- Data prep: done (job 11304441, 22:50, COMPLETED 0:0; "ALL LEROBOT DATASETS VERIFIED", 10 datasets).
+- First sweep submission (209b9f6; jobs 11304448-53) died in 1-2 s: `find_run` under `pipefail` exits 2 when no run
+  directory exists yet. Fixed in 494465c. Nothing was trained.
+- LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
 
   | LR | katef job | preempt job |
   |---|---|---|
-  | 1e-4 | 11304448 | 11304449 |
-  | 2.5e-5 | 11304450 | 11304451 |
-  | 5e-5 | 11304452 | 11304453 |
+  | 2.5e-5 | 11304701 | 11304702 |
+  | 5e-5 | 11304703 | 11304704 |
+  | 1e-4 | 11304705 | 11304706 |
 
   Outputs go to `outputs/specialists/*_mot-n25-sweep-lr*-t035/`, with `expert_npz/` and `selection/summary.txt`.
 
