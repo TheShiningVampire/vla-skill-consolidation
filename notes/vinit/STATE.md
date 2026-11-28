@@ -29,6 +29,9 @@
   | 5e-5 | 11304703 | 11304704 |
   | 1e-4 | 11304705 | 11304706 |
 
+  Health of 11304701 (lr 2.5e-5, babel-z9-16): 6 steps at 05:34:17Z, 94 steps at 05:36:49Z, 1.74 s/step, GPU 100%,
+  33.4/97.9 GB. Loss 0.053 at step 0, 0.031 at step 93. About 1.5 h for 3000 steps, then selection rollouts.
+
   Outputs go to `outputs/specialists/*_mot-n25-sweep-lr*-t035/`, with `expert_npz/` and `selection/summary.txt`.
 
 ## Storage
