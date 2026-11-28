@@ -100,7 +100,9 @@ def main():
     raw = dict(spec.raw)
     raw["optim"] = dict(raw["optim"], peak_lr=float(tr["peak_lr"]), warmup_steps=int(tr["warmup_steps"]),
                         decay_steps=int(tr["steps"]), decay_lr=float(tr["decay_lr"]), ema_decay=float(tr["ema_decay"]))
-    raw["train"] = dict(raw["train"], num_steps=int(tr["steps"]), batch_size=int(tr["batch_size"]))
+    steps = int(tr["steps"])
+    raw["train"] = dict(raw["train"], num_steps=steps, batch_size=int(tr["batch_size"]), val_interval=steps,
+                        save_interval=min(int(tr.get("save_interval", 500)), steps))
     spec = TrainSpec.from_dict(raw)
     n_cur, n_rep = batch_plan(c["arm"], spec.batch_size)
     tc = build_train_config(spec, base_ckpt_dir=base_dir, train_repo=repo(cur), seed=seed,
