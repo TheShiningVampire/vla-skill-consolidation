@@ -43,6 +43,12 @@
   expert_00250.npz and answered /healthz after 30 s (katef-cpu job 11304995).
 - Disk: about 35 GB per teacher (14 GB latest train checkpoint + 12 x 1.7 GB npz); 221 GB free at 00:58.
   The 10-demo variants need the non-selected npz removed first (ask Vinit).
+- 02:37 EST: t035 trained (loss mean 0.045 over the first 100 steps, 0.003 over the last 100; similar on all tasks).
+  First selection rows (20 ep each, states 0-9 x 2 reps, ODE): s250 13/20, s500 20/20, s750 17/20, s1000 15/17 (partial).
+  Possible overfitting with 25 demos, and episodes are cheap (~4 s), so every teacher gets a follow-up selection over
+  ALL saved checkpoints with SELECT_REPS=4 (40 ep each; existing rows reused): jobs (katef/preempt)
+  t035 11306035/36, t063 11306037/38, t042 11306039/40, t003 11306041/42, t016 11306043/44 (afterany on each
+  training job; race names mot_n25_lr2p5e-05-tXXX-selall). t016 runs on an RTX 6000 Ada at ~4.1 s/step.
 - After selection: scripts/babel/heldout_teacher.sbatch (RUN=..., STEP=...) once per chosen checkpoint.
 
 - Earlier plan (superseded): LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
