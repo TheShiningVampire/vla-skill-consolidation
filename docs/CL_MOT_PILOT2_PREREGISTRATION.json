@@ -47,5 +47,11 @@
   "S3": "plasticity of every replay arm >= pilot2-seqbc plasticity - 4 (replay and distillation do not block the new task)"
  },
  "decision": "Scale to the 5-task sequence with replay none/10/100/1000 for ER and OPD (and LwF) if P1 holds. C1 decides whether OPD is the headline method or a tie with ER; failures are reported as failures.",
- "not_allowed": "No arm, lambda, step count or checkpoint is chosen on held-out starts; reserved seeds 12000-12007, 13000-13007, 15000 unused."
+ "not_allowed": "No arm, lambda, step count or checkpoint is chosen on held-out starts; reserved seeds 12000-12007, 13000-13007, 15000 unused.",
+ "amendment_1": {
+  "written": "2026-11-28 14:25 EST, after seeing only stage-1 rows (no stage-2 result exists yet)",
+  "observation": "the same stage-1 student (t035 teacher) scored 22/25 on t035 in pilot2-seqbc (RTX A6000, babel-t9-16) and 24/25 in er-r10, opd-r10, lwf-r10 (RTX PRO 6000, babel-z9-16) with identical starts and noise seeds: evaluation is not deterministic across GPU types",
+  "change": "the numbers used for P1, C1 and S1-S3 come from one evaluation job on a single GPU type (VRAM_96GB = RTX PRO 6000) that scores the stage-1 student and every arm's stage-2 final student on t035 and t063 (25 held-out starts each, ODE, same seeds). The in-job evaluations of each arm are kept as secondary. Stage-1 = that job's single stage-1 row for every arm.",
+  "also": "C1's McNemar test pairs the same start across arms within that job"
+ }
 }
