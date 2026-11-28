@@ -1,0 +1,40 @@
+# MoT teacher learning-rate sweep on t035 (Vinit, 2026-11-28). Action expert (+ action projections, time MLP) fully
+# fine-tuned from the original pi05_libero; Gemma 2B + SigLIP frozen. Train demo_0..24 (n25). Checkpoints every 250 steps
+# exported as fp32 expert npz and selected by rollouts on official selection init states 0-9 (scripts/mot/select_eval.py),
+# never on held-out demo_25..49; the validation loss (computed on held-out demos for n25) is skipped.
+# Recipe from OpenPI fine-tune defaults (clip 1.0, AdamW b2 0.95, wd 1e-10), short warmup and cosine to 10% of peak over
+# the run as RETAIN (arXiv 2512.08333) per-task fine-tunes; EMA 0.99 (0.999 averages over longer than the run).
+schema_version: 1
+name: mot-n25-sweep-lr5e-05
+kind: specialists
+budget_approved: true
+manifest: configs/task_manifest.yaml
+control_tasks: []
+data_config: configs/datasets/processed_v1.yaml
+data_split_profile: n25
+model:
+  base_openpi_config: pi05_libero
+  mode: expert
+  paligemma_variant: gemma_2b
+  action_expert_variant: gemma_300m
+  freeze_vision_encoder: true
+optim:
+  peak_lr: 5.0e-05
+  warmup_steps: 150
+  decay_steps: 3000
+  decay_lr: 5.0e-06
+  clip_gradient_norm: 1.0
+  ema_decay: 0.99
+train:
+  num_steps: 3000
+  batch_size: 32
+  num_workers: 6
+  log_interval: 10
+  val_interval: 3000
+  skip_validation: true
+  save_interval: 250
+  export_expert: true
+gates:
+  max_loss: 10000.0
+runtime:
+  xla_mem_fraction: 0.85

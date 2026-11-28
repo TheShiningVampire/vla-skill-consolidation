@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# CPU setup on a SLURM cluster: build both uv envs, download the base pi05_libero checkpoint, the five continual-learning
-# tasks' LIBERO-90 demos, and the existing teacher deltas (LoRA + expert300m-25demos-s250) for those tasks.
+# CPU setup on a SLURM cluster: build both uv envs, download the base pi05_libero checkpoint and the five continual-
+# learning tasks' LIBERO-90 demos (our teachers are trained from pi05_libero; earlier teacher weights are not used).
 # Submit from the repository root:  sbatch scripts/babel/setup_cpu.sbatch
 #SBATCH --job-name=vla-setup
 #SBATCH --partition=katef-cpu
@@ -26,12 +26,6 @@ import json, os; from huggingface_hub import hf_hub_download as d
 L = json.load(open('configs/dataset.lock.json')); repo = L['repo'].split('/datasets/')[1]
 for n in ('KITCHEN_SCENE7_open_the_microwave', 'LIVING_ROOM_SCENE4_stack_the_left_bowl_on_the_right_bowl_and_place_them_in_the_tray', 'KITCHEN_SCENE9_put_the_frying_pan_under_the_cabinet_shelf', 'KITCHEN_SCENE10_put_the_butter_at_the_back_in_the_top_drawer_of_the_cabinet_and_close_it', 'KITCHEN_SCENE2_stack_the_black_bowl_at_the_front_on_the_black_bowl_in_the_middle'):
     print(d(repo, f'libero_90/{n}_demo.hdf5', repo_type='dataset', revision=L['revision'], local_dir=os.environ['LIBERO_DATA_ROOT']))"
-scripts/py-policy scripts/fetch_cl_assets.py
-scripts/py-policy -c "
-from huggingface_hub import snapshot_download
-p = snapshot_download('raoulb091602/vla-skill-consolidation', local_dir='.', allow_patterns=[f'outputs/teacher_deltas/expert300m-25demos-s250/t{i:03d}_*/*' for i in (35, 63, 42, 3, 16)] + ['checksums/*'])
-print(p)"
-sha256sum -c --ignore-missing checksums/vla-skill-consolidation_pkg3_teacher-deltas_20261102.SHA256SUMS | grep -v ': OK$' || true
 scripts/py-policy -m pytest tests/unit -q
 sha256sum -c tests/ogpo_port/frozen_task5_9.sha256
 echo "[setup] ALL DONE"

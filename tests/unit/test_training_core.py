@@ -210,3 +210,46 @@ def test_wandb_run_names_describe_the_run(repo_root):
     raw["wandb"] = {"entity": "e", "project": "p"}
     exp = TrainSpec.from_dict(raw)
     assert variant_name(exp, 10) == "expert300m-10demos-s100" and wandb_settings(exp) == {"entity": "e", "project": "p"}
+
+
+def test_new_options_default_off(smoke_raw):
+    s = TrainSpec.from_dict(smoke_raw)
+    assert (s.ema_decay, s.export_expert, s.skip_validation) == (None, False, False)
+
+
+def test_expert_options_parse_and_validate(repo_root):
+    raw = yaml.safe_load((repo_root / "configs/training/expert300m_25demos_s250.yaml").read_text())
+    raw["optim"]["ema_decay"] = 0.999
+    raw["train"].update(export_expert=True, skip_validation=True)
+    s = TrainSpec.from_dict(raw)
+    assert (s.ema_decay, s.export_expert, s.skip_validation) == (0.999, True, True)
+    bad = copy.deepcopy(raw)
+    bad["optim"]["ema_decay"] = 1.0
+    with pytest.raises(ConfigError):
+        TrainSpec.from_dict(bad)
+
+
+def test_export_expert_refused_for_lora(smoke_raw):
+    raw = copy.deepcopy(smoke_raw)
+    raw["train"]["export_expert"] = True
+    with pytest.raises(ConfigError):
+        TrainSpec.from_dict(raw)
+
+
+def test_skip_validation_never_validates(smoke_raw, tmp_path):
+    b = FakeBackend()
+    s = spec_with(smoke_raw, skip_validation=True)
+    out = run_loop(b, s, paths(tmp_path))
+    assert out["status"] == "completed" and b.validated == 0 and out["final_val_loss"] is None
+    b2 = FakeBackend()
+    run_loop(b2, spec_with(smoke_raw), RunPaths(tmp_path / "r2") if (tmp_path / "r2").mkdir() is None else None)
+    assert b2.validated == 2  # default unchanged: every 50 steps of 100
+
+
+def test_is_trainable_full_matches_student_rule():
+    from clvla.openpi_training import is_trainable_full
+
+    assert is_trainable_full("PaliGemma/llm/layers/attn/q_einsum_1/w")
+    assert is_trainable_full("action_out_proj/kernel") and is_trainable_full("time_mlp_in/bias")
+    assert not is_trainable_full("PaliGemma/llm/layers/attn/q_einsum/w")
+    assert not is_trainable_full("PaliGemma/img/embedding/kernel")

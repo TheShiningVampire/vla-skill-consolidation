@@ -43,6 +43,15 @@ EXPERT_TRAINABLE_PROBES = ("PaliGemma/llm/layers/attn/q_einsum_1/w", "action_out
 EXPERT_FROZEN_PROBES = FROZEN_PROBES + ("PaliGemma/img/embedding/kernel",)
 
 
+HEADS = ("action_in_proj/", "action_out_proj/", "time_mlp_in/", "time_mlp_out/")
+
+
+def is_trainable_full(key: str) -> bool:
+    """Action-expert leaf (OpenPI suffixes the second expert's modules with `_1`) or an action head; the leaves that
+    mode expert trains. Same rule as scripts/opd_lora_student.is_trainable_full."""
+    return ("/llm/" in key and "_1" in key.split("/llm/", 1)[1]) or key.startswith(HEADS)
+
+
 def probes_for(spec: TrainSpec):
     return (EXPERT_TRAINABLE_PROBES, EXPERT_FROZEN_PROBES) if spec.mode == "expert" else (TRAINABLE_PROBES, FROZEN_PROBES)
 
@@ -155,7 +164,7 @@ def build_train_config(spec: TrainSpec, *, base_ckpt_dir: str, train_repo: str, 
         weight_loader=loader_cls(params_path=str(Path(base_ckpt_dir) / "params"), lora_b_init=spec.lora_b_init,
                                  report_path=report_path),
         freeze_filter=freeze,
-        ema_decay=None,  # as OpenPI's LoRA configs
+        ema_decay=spec.ema_decay,  # None by default, as OpenPI's LoRA configs
         data=data,
         lr_schedule=_optimizer.CosineDecaySchedule(warmup_steps=spec.warmup_steps, peak_lr=spec.peak_lr,
                                                    decay_steps=spec.decay_steps, decay_lr=spec.decay_lr),
@@ -326,7 +335,28 @@ class OpenPIBackend:
         bundled = json.loads((Path(self.base_ckpt_dir) / "assets" / ASSET_ID / "norm_stats.json").read_text())["norm_stats"]
         if not norm_stats_equal(saved, bundled):
             raise GateFailure(f"norm stats saved with {step_dir} differ from the base checkpoint's")
-        return {"step": completed_steps, "dir": str(step_dir)}
+        out = {"step": completed_steps, "dir": str(step_dir)}
+        if self.spec.export_expert:
+            out["expert_npz"] = str(self.export_expert(completed_steps))
+        return out
+
+    def export_expert(self, completed_steps: int) -> Path:
+        """Action expert + projections + time MLP (the EMA when EMA is on, i.e. what the checkpoint holds) as fp32 npz,
+        keys = flattened param paths with '/' -> '__' (the format scripts/combined_serve.py --kind student loads)."""
+        from flax import traverse_util
+
+        params = self.state.ema_params if self.state.ema_params is not None else self.state.params
+        flat = traverse_util.flatten_dict(params.to_pure_dict(), sep="/")
+        keep = {k: np.asarray(self.jax.device_get(v), np.float32) for k, v in flat.items() if is_trainable_full(k)}
+        if not keep or any(not is_trainable_full(k) for k in keep):
+            raise GateFailure("expert export selected no leaves")
+        out_dir = self.run_dir / "expert_npz"
+        out_dir.mkdir(exist_ok=True)
+        dst = out_dir / f"expert_{completed_steps:05d}.npz"
+        tmp = out_dir / f".expert_{completed_steps:05d}.partial.npz"
+        np.savez(tmp, **{k.replace("/", "__"): v for k, v in keep.items()})
+        tmp.replace(dst)
+        return dst
 
     def probe(self) -> Dict[str, Any]:
         from flax import traverse_util

@@ -67,6 +67,12 @@ class TrainSpec:
     clip_gradient_norm: float
     max_loss: float
     xla_mem_fraction: float
+    # Optional, off by default (absent from the yaml = earlier behaviour, bit for bit):
+    ema_decay: Optional[float] = None      # optim.ema_decay: OpenPI EMA of the params (saved checkpoints hold the EMA)
+    export_expert: bool = False            # train.export_expert: at every save also write the action expert,
+                                           # projections and time MLP as fp32 npz (expert_npz/expert_<step>.npz)
+    skip_validation: bool = False          # train.skip_validation: never compute the validation loss (the val repo
+                                           # holds held-out demos for the n10/n25 profiles)
 
     @classmethod
     def from_dict(cls, raw: Dict[str, Any]) -> "TrainSpec":
@@ -109,7 +115,13 @@ class TrainSpec:
             decay_steps=_req(o, "decay_steps", "optim", int), decay_lr=float(_req(o, "decay_lr", "optim")),
             clip_gradient_norm=float(_req(o, "clip_gradient_norm", "optim")),
             max_loss=float(_req(g, "max_loss", "gates")), xla_mem_fraction=float(_req(r, "xla_mem_fraction", "runtime")),
+            ema_decay=None if o.get("ema_decay") is None else float(o["ema_decay"]),
+            export_expert=bool(t.get("export_expert", False)), skip_validation=bool(t.get("skip_validation", False)),
         )
+        if spec.ema_decay is not None and not (0 < spec.ema_decay < 1):
+            raise ConfigError("optim.ema_decay must be in (0, 1) or absent")
+        if spec.export_expert and spec.mode != "expert":
+            raise ConfigError("train.export_expert needs model.mode expert")
         if spec.kind not in ("finetune", "specialists"):
             raise ConfigError(f"kind must be finetune or specialists, got {spec.kind!r}")
         for f in ("num_steps", "batch_size", "log_interval", "val_interval", "save_interval"):
@@ -254,7 +266,7 @@ def run_loop(backend: Backend, spec: TrainSpec, paths: RunPaths, clock: Callable
                 raise GateFailure(f"loss {info['loss']} > max_loss {spec.max_loss} at step {step}")
             rec = {"step": step, "completed_steps": step + 1, "step_time_s": round(dt, 4), **info}
             last = step == spec.num_steps - 1
-            if (step + 1) % spec.val_interval == 0 or last:
+            if not spec.skip_validation and ((step + 1) % spec.val_interval == 0 or last):
                 val = {k: float(v) for k, v in backend.validate().items()}
                 if not _finite(val.get("val_loss")):
                     raise GateFailure(f"non-finite validation loss at step {step}: {val}")
