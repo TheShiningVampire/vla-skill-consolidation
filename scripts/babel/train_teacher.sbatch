@@ -21,7 +21,7 @@ echo "[teacher] host $(hostname) job ${SLURM_JOB_ID:-} gpu $CLVLA_GPU spec $SPEC
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 NAME=$(scripts/py-policy -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['name'])" "$SPEC")
 TAG=$(printf "%s-t%03d" "$NAME" "$IDX")
-find_run() { ls -d outputs/specialists/*_"$TAG" 2>/dev/null | sort | tail -1; }
+find_run() { { ls -d outputs/specialists/*_"$TAG" 2>/dev/null || true; } | sort | tail -1; }   # no match is not an error
 status_of() { scripts/py-policy -c "import json,sys; print(json.load(open(sys.argv[1])).get('status',''))" "$1/summary.json" 2>/dev/null || true; }
 
 RUN=$(find_run)
@@ -61,7 +61,7 @@ for npz in "$RUN"/expert_npz/expert_*.npz; do
   if [ "$ok" != 1 ]; then echo "[teacher] server failed for $npz"; tail -20 "$SEL/logs/server_s${step}.log"; exit 1; fi
   PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 scripts/py-sim -W ignore scripts/mot/select_eval.py --port "$PORT" --policy-id "$ID" \
     --positions "$POS" --modes "${SELECT_MODES:-ode}" --reps "${SELECT_REPS:-2}" --out "$SEL/select.jsonl" >> "$SEL/logs/eval.log" 2>&1
-  kill -TERM -- "-$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null || true
+  kill -TERM -- "-$SPID" 2>/dev/null || true; wait "$SPID" 2>/dev/null || true
 done
 scripts/py-policy scripts/mot/select_summary.py "$SEL/select.jsonl" | tee "$SEL/summary.txt"
 echo "[teacher] DONE $RUN"
