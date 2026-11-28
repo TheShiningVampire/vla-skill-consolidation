@@ -8,9 +8,26 @@
 - GPUs: no `general` access. Race katef (katef_qos) against preempt (preempt_qos) with scripts/babel/race_submit.sh. Vinit's `sc-r*` jobs also use katef_qos (10-job cap per user).
 - Branches: vinit/mot_experts (teachers), vinit/mot_weight_merging, vinit/mot_opd.
 
-## Running
-- Setup race `setup`: jobs 11304388 (katef-cpu) / 11304389 (preempt cpu). On success it submits the data-prep race `prepdata`.
-- Research workflow wf_aea76531-811 (merging + OPD-forgetting method choice), audit of teacher training pipeline.
+## Decisions (2026-11-28)
+- Q11-Q18 accepted as recommended (see research_merge_opd.md, teacher_pipeline_audit.md).
+- **Teachers.**
+  - Our own, trained from pi05_libero. Raoul's weights are not used, not even as a baseline.
+  - Hyperparameters checked against OpenPI, LeRobot and RETAIN.
+  - An LR sweep on t035 first: 2.5e-5, 5e-5 and 1e-4 (the last as an overfit probe). All three use EMA 0.99, batch 32, 3000 steps, warmup 150, cosine to 10%, a save plus fp32 expert export every 250 steps, and no held-out validation loss.
+  - Selection: ODE rollouts on official selection init states 0-9 × 2 noise draws per checkpoint.
+
+## Running (code frozen at commit 209b9f6 in .worktrees/run-209b9f6; jobs are submitted from there)
+- Setup: done (job 11304426). Envs, pi05_libero, the 5 tasks' demos, unit tests and frozen hashes all OK.
+- Data prep: job 11304441 (katef, babel-z9-16, RTX PRO 6000) re-renders and converts t35, t63, t42, t3 and t16 (n25).
+- LR sweep on t035: races katef vs preempt, after prep succeeds (afterok:11304441).
+
+  | LR | katef job | preempt job |
+  |---|---|---|
+  | 1e-4 | 11304448 | 11304449 |
+  | 2.5e-5 | 11304450 | 11304451 |
+  | 5e-5 | 11304452 | 11304453 |
+
+  Outputs go to `outputs/specialists/*_mot-n25-sweep-lr*-t035/`, with `expert_npz/` and `selection/summary.txt`.
 
 ## Storage
 - Code: this worktree; venvs, data, outputs: /data/user_data/vawale/vla-sc/ (outputs/ and logs/ are symlinks).
