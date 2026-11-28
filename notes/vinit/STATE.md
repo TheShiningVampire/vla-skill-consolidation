@@ -56,7 +56,9 @@
   log after s250-s1000 ran); resubmitted as 11307479/80 (resumes). sel_t016 11306043 running.
 - Held-out (n25 demo_25..49, ODE+SDE, from .worktrees/run-78a79e4): t035 11307482/83, t042 11307484/85,
   t003 11307486/87 (katef/preempt), all at s3000.
-- HF: private repo Vinit/vla-skill-consolidation-mot-teachers via scripts/mot/upload_teachers.py (after held-out).
+- Held-out at s3000 (25 starts each): t035 ODE 24/25, SDE 24/25; t042 25/25, 25/25; t003 25/25, 25/25.
+- HF (private) Vinit/vla-skill-consolidation-mot-teachers: n25/{t035,t042,t003}/expert.npz (1,720,399,674 B each,
+  sizes checked against the hub) + summaries + index_n25.json (katef-cpu job 11307545, 05:39 EST).
 - After selection: scripts/babel/heldout_teacher.sbatch (RUN=..., STEP=...) once per chosen checkpoint.
 
 - Earlier plan (superseded): LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
