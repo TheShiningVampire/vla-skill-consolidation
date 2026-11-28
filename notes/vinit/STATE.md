@@ -57,6 +57,10 @@
 - Held-out (n25 demo_25..49, ODE+SDE, from .worktrees/run-78a79e4): t035 11307482/83, t042 11307484/85,
   t003 11307486/87 (katef/preempt), all at s3000.
 - Held-out at s3000 (25 starts each): t035 ODE 24/25, SDE 24/25; t042 25/25, 25/25; t003 25/25, 25/25.
+- 13:20 EST: t063 selection 40/40 at s1500-s2500 and s3000 -> s3000; t016 39/40 at s500 and s2500 (s3000 36/40)
+  -> s2500 (rule: ties to latest). Held-out for both queued: t063 11311315/16, t016 11311317/18; upload follows.
+  (The overnight watcher timed out at its 2 h limit, so these were picked up late; they finished ~05:37-05:58.)
+- Disk 13:25 EST: 970 G used, 55 G free (95%).
 - HF (private) Vinit/vla-skill-consolidation-mot-teachers: n25/{t035,t042,t003}/expert.npz (1,720,399,674 B each,
   sizes checked against the hub) + summaries + index_n25.json (katef-cpu job 11307545, 05:39 EST).
 - After selection: scripts/babel/heldout_teacher.sbatch (RUN=..., STEP=...) once per chosen checkpoint.
