@@ -49,6 +49,14 @@
   ALL saved checkpoints with SELECT_REPS=4 (40 ep each; existing rows reused): jobs (katef/preempt)
   t035 11306035/36, t063 11306037/38, t042 11306039/40, t003 11306041/42, t016 11306043/44 (afterany on each
   training job; race names mot_n25_lr2p5e-05-tXXX-selall). t016 runs on an RTX 6000 Ada at ~4.1 s/step.
+- 05:30 EST: all five trained (COMPLETED 0:0). Selection (40 ep per checkpoint, states 0-9, ODE) saturates:
+  t035 s3000 40/40 (s500 and s1250 also 40/40; s250 23/40), t042 40/40 from s750 on, t003 s3000 40/40 (s1250, s2250
+  also 40/40). The early t035 dip at 20 episodes was noise. Rule (fixed before held-out): highest selection success,
+  ties to the latest step -> s3000 for t035, t042, t003. sel_t063 11306037 failed (server for s1250 died with an empty
+  log after s250-s1000 ran); resubmitted as 11307479/80 (resumes). sel_t016 11306043 running.
+- Held-out (n25 demo_25..49, ODE+SDE, from .worktrees/run-78a79e4): t035 11307482/83, t042 11307484/85,
+  t003 11307486/87 (katef/preempt), all at s3000.
+- HF: private repo Vinit/vla-skill-consolidation-mot-teachers via scripts/mot/upload_teachers.py (after held-out).
 - After selection: scripts/babel/heldout_teacher.sbatch (RUN=..., STEP=...) once per chosen checkpoint.
 
 - Earlier plan (superseded): LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
