@@ -23,7 +23,7 @@ checkpoint), ties to the latest step.
 ## Where
 - Hugging Face (private): `Vinit/vla-skill-consolidation-mot-teachers`, `n25/<task>/expert.npz` + train spec,
   history, selection and held-out summaries; `index_n25.json` lists all teachers.
-- Local: `outputs/specialists/20261128T*_mot-n25-sweep-lr2p5e-05-t0XX/` (all 12 expert npz per teacher, latest
+- Local: `outputs/specialists/20261128T*_mot-n25-sweep-lr2p5e-05-t0XX/` (the chosen expert npz only (others deleted 2026-11-28), latest
   full train checkpoint, `selection/`, `heldout/`).
 - Load one: `CLVLA_USE_GPU=1 scripts/py-policy scripts/combined_serve.py --kind student --adapter <expert.npz> --port P`.
 

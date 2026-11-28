@@ -60,6 +60,9 @@
 - 13:20 EST: t063 selection 40/40 at s1500-s2500 and s3000 -> s3000; t016 39/40 at s500 and s2500 (s3000 36/40)
   -> s2500 (rule: ties to latest). Held-out for both queued: t063 11311315/16, t016 11311317/18; upload follows.
   (The overnight watcher timed out at its 2 h limit, so these were picked up late; they finished ~05:37-05:58.)
+- 13:35 EST, Vinit's OK: deleted the 55 non-selected expert npz (88 G; list kept in the session scratchpad). Kept per
+  teacher: the chosen npz (t016 s2500, others s3000) and the latest full train checkpoint (~14 G, step 3000).
+  Non-selected checkpoints are NOT on HF; selection can no longer be re-run on them.
 - Disk 13:25 EST: 970 G used, 55 G free (95%).
 - HF (private) Vinit/vla-skill-consolidation-mot-teachers: n25/{t035,t042,t003}/expert.npz (1,720,399,674 B each,
   sizes checked against the hub) + summaries + index_n25.json (katef-cpu job 11307545, 05:39 EST).
