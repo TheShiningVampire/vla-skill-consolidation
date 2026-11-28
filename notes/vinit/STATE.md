@@ -21,7 +21,21 @@
 - Data prep: done (job 11304441, 22:50, COMPLETED 0:0; "ALL LEROBOT DATASETS VERIFIED", 10 datasets).
 - First sweep submission (209b9f6; jobs 11304448-53) died in 1-2 s: `find_run` under `pipefail` exits 2 when no run
   directory exists yet. Fixed in 494465c. Nothing was trained.
-- LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
+- 2026-11-28 00:45 EST, user decision: no LR sweep. All five teachers use lr 2.5e-5 (OpenPI default) with the same
+  config, `configs/training/mot_n25_sweep_lr2p5e-05.yaml` (name kept so the recipe is byte-identical across tasks);
+  the step count is chosen per teacher by the selection rollouts. Lost: no evidence on whether 5e-5 or 1e-4 is better.
+  Cancelled 11304703-06 (5e-5, 1e-4) before they started.
+- Teachers (race katef vs preempt, from .worktrees/run-494465c):
+
+  | Task | katef job | preempt job |
+  |---|---|---|
+  | t035 | 11304701 (running) | 11304702 (cancelled) |
+  | t063 | 11304861 | 11304862 |
+  | t042 | 11304863 | 11304864 |
+  | t003 | 11304865 | 11304866 |
+  | t016 | 11304867 | 11304868 |
+
+- Earlier plan (superseded): LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
 
   | LR | katef job | preempt job |
   |---|---|---|
