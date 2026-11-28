@@ -3,7 +3,8 @@ distillation from frozen MoT teachers (OPD during BC) and LwF-style distillation
 
 Every sample of a batch carries three numbers:
   w_bc[b]    weight of the flow-matching BC term  ||v_s(x_t, t) - (eps - a)||^2   (OpenPI compute_loss, all 32 dims)
-  w_dist[b]  weight of the distillation term      ||v_s(x_t, t) - sg[v_T(x_t, t)]||^2  (real action dims only)
+  w_dist[b]  weight of the distillation term      ||v_s(x_t, t) - sg[v_T(x_t, t)]||^2  (real action dims only, summed
+             and divided by all 32 dims, so one unit of per-dim error weighs the same as in the BC term)
   teacher[b] which frozen expert gives v_T (index into the stacked teacher list; ignored when w_dist[b] == 0)
 x_t = t * eps + (1 - t) * a with t ~ Beta(1.5, 1) * 0.999 + 0.001 and a the stored demo action chunk, as OpenPI.
 The prefix (SigLIP + Gemma 2B, frozen) is run once per batch; the student and each teacher expert reuse its KV cache.
@@ -113,12 +114,13 @@ def make_loss_fn(expert_filter, action_dim_real: int = ACTION_DIM_REAL):
             vt = jnp.stack(vt, axis=0)  # (K, b, h, d)
             onehot = jax.nn.one_hot(teacher_idx, len(teacher_states), dtype=vt.dtype)  # (b, K)
             v_t = jnp.einsum("bk,kbhd->bhd", onehot, vt)
-            dist = jnp.mean(jnp.square(v_s[..., :action_dim_real] - v_t[..., :action_dim_real]), axis=(-1, -2))
+            sq = jnp.square(v_s[..., :action_dim_real] - v_t[..., :action_dim_real])
+            dist = jnp.sum(sq, axis=-1).mean(axis=-1) / v_s.shape[-1]  # same per-dim scale as `bc`
         else:
             dist = jnp.zeros_like(bc)
         per = w_bc * bc + w_dist * dist
         loss = jnp.mean(per)
-        aux = {"bc": _masked_mean(bc, w_bc > 0), "dist": _masked_mean(dist, w_dist > 0)}
+        aux = {"bc": _masked_mean(bc, w_bc > 0), "dist": _masked_mean(dist, w_dist > 0), "bc_b": bc, "dist_b": dist}
         return loss, aux
 
     def _masked_mean(x, m):
@@ -129,10 +131,11 @@ def make_loss_fn(expert_filter, action_dim_real: int = ACTION_DIM_REAL):
 
 
 def sample_replay_indices(n_frames: int, m: int, seed: int) -> np.ndarray:
-    """M distinct frame indices of a task's train dataset, fixed by seed (sorted, for a stable manifest)."""
+    """M distinct frame indices of a task's train dataset: the first M of one seeded permutation, so smaller budgets
+    are subsets of larger ones (sorted, for a stable manifest)."""
     if m > n_frames:
         raise ValueError(f"replay budget {m} > {n_frames} train frames")
-    return np.sort(np.random.default_rng(seed).choice(n_frames, size=m, replace=False))
+    return np.sort(np.random.default_rng(seed).permutation(n_frames)[:m])
 
 
 def batch_plan(arm: str, batch_size: int) -> Tuple[int, int]:

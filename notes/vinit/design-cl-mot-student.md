@@ -41,3 +41,16 @@ summaries. Intermediate exports every 500 steps are kept only until the pilot is
 
 ## Cost
 Per arm ~1.2 h training (2000 steps x ~2 s) + ~10 min evaluation (50 episodes). 7 arms ~ 10 GPU-hours.
+
+## Critique (fresh subagent, 2026-11-28) and what changed
+- Must-fix: distillation was averaged over 7 dims but BC over 32, so lam=1 weighed distillation ~4.6x more. Fixed:
+  distillation sums the 7 dims and divides by 32 (unit test: same per-dim error gives the same loss either way).
+- Added pilot2-lwf-r10 (replay distillation only) to attribute an OPD win.
+- C1 now needs +4 in each of 3 training seeds (er-r10, opd-r10 at seeds 0-2) and a pooled exact McNemar p < 0.05.
+- Forgetting is measured against each arm's own stage-1 row (also a determinism check).
+- Replay sets are nested (first M of one permutation).
+- Logged separately: BC and distillation on current vs replay samples (a broken replay data path would show up as
+  replay BC far above current BC).
+- Deferred to the 5-task run: 32 current + 16 replay per batch for replay arms; grouping samples by teacher.
+- Not adopted: running seq-BC alone first to check P1 (it would delay the pilot by ~1.5 h; GPU time is available).
+- Smoke (20 steps, SMOKE=1, commit 5868c40): opd-r100 and er-r10 COMPLETED 0:0, ~1.4 s/step on RTX 6000 Ada / L40S.

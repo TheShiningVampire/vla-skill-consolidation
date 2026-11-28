@@ -226,7 +226,14 @@ def main():
         w_bc, w_dist, tidx = per_sample_weights(c["arm"], float(c["lam"]), n_cur, slots, cur_slot)
         with sharding.set_mesh(mesh):
             state, info = pstep(state, train_rng, obs, act, jnp.asarray(w_bc), jnp.asarray(w_dist), jnp.asarray(tidx), sources)
-        info = {q: float(v) for q, v in jax.device_get(info).items()}
+        info = jax.device_get(info)
+        bc_b, dist_b = np.asarray(info.pop("bc_b")), np.asarray(info.pop("dist_b"))
+        info = {q: float(v) for q, v in info.items()}
+        info["bc_unweighted_cur"] = float(bc_b[:n_cur].mean())
+        info["dist_unweighted_cur"] = float(dist_b[:n_cur].mean())
+        if n_rep:
+            info["bc_unweighted_rep"] = float(bc_b[n_cur:].mean())
+            info["dist_unweighted_rep"] = float(dist_b[n_cur:].mean())
         if not all(np.isfinite(v) for v in info.values()):
             raise GateFailure(f"non-finite at step {step}: {info}")
         hist.write(json.dumps({"step": step, "completed_steps": step + 1, "step_time_s": round(time.time() - t0, 4),

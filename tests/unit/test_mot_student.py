@@ -28,6 +28,8 @@ def test_replay_indices_fixed_and_distinct():
     assert not np.array_equal(a, sample_replay_indices(500, 100, seed=4))
     with pytest.raises(ValueError):
         sample_replay_indices(5, 10, seed=0)
+    small, big = set(sample_replay_indices(500, 10, seed=3).tolist()), set(sample_replay_indices(500, 100, seed=3).tolist())
+    assert small <= big
 
 
 def test_is_expert_leaf():
@@ -103,3 +105,29 @@ def test_distill_to_self_is_zero_and_grads_only_on_expert(tiny):
     g = traverse_util.flatten_dict(grads.to_pure_dict(), sep="/")
     assert g and all(is_expert_leaf(k) for k in g)
     assert any(float(jnp.abs(v).sum()) > 0 for v in g.values())
+
+
+def test_bc_and_distill_have_the_same_scale(tiny):
+    """A constant per-dim velocity error e on the 7 real dims gives the same loss through either term."""
+    jax, nnx, model, expert, obs, act = tiny
+    import jax.numpy as jnp
+
+    from clvla.mot_student import make_loss_fn
+
+    loss_fn = make_loss_fn(expert)
+    _, ex, _ = nnx.split(model, expert, ...)
+    # Shift action_out_proj's bias on dims 0-6 by e: the teacher's velocity differs from the student's by exactly e there.
+    e = 0.3
+
+    def shift(path, v):
+        keys = "/".join(str(getattr(p, "key", p)) for p in path)
+        if "action_out_proj" in keys and "bias" in keys:
+            return v.at[:7].add(e)
+        return v
+
+    ex_shift = jax.tree_util.tree_map_with_path(shift, ex)
+    rng = jax.random.key(2)
+    zeros, ones = jnp.zeros(4), jnp.ones(4)
+    dist, _ = loss_fn(model, rng, obs, act, zeros, ones, jnp.zeros(4, jnp.int32), (ex_shift,))
+    expected = 7 * e * e / model.action_dim  # BC-style mean over all dims of an error e on 7 of them
+    np.testing.assert_allclose(float(dist), expected, rtol=1e-3)

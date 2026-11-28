@@ -1,0 +1,28 @@
+# Continual MoT student pilot t035 -> t063 (Vinit, 2026-11-28). Arm lwf, replay 10 frames per earlier task.
+# Stage 1 student = the n25 MoT teacher t035; stage 2 trains 2000 steps on t063 (1:1 current:replay when replaying).
+# Preregistration: docs/CL_MOT_PILOT2_PREREGISTRATION.json. Loss and arms: src/clvla/mot_student.py.
+# LwF: replay samples distil from the previous student (here = the t035 teacher); current task plain BC.
+name: pilot2-lwf-r10
+arm: lwf
+lam: 1.0
+replay_per_task: 10
+replay_seed: 0
+sequence:
+- 35
+- 63
+profile: n25
+init_npz: outputs/specialists/20261128T053131Z_mot-n25-sweep-lr2p5e-05-t035/expert_npz/expert_03000.npz
+teachers:
+  35: outputs/specialists/20261128T053131Z_mot-n25-sweep-lr2p5e-05-t035/expert_npz/expert_03000.npz
+  63: outputs/specialists/20261128T054825Z_mot-n25-sweep-lr2p5e-05-t063/expert_npz/expert_03000.npz
+base_spec: configs/training/mot_n25_sweep_lr2p5e-05.yaml
+train:
+  steps: 2000
+  batch_size: 32
+  peak_lr: 2.5e-05
+  warmup_steps: 150
+  decay_lr: 2.5e-06
+  ema_decay: 0.99
+  save_interval: 500
+  num_workers: 6
+  seed: 0
