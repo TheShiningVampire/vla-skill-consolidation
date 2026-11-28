@@ -97,3 +97,18 @@
 ## Open questions
 - Teacher step horizon / LR after the pipeline audit.
 - Merging and OPD methods: pending the workflow.
+
+## Continual MoT student (branch vinit/mot_opd), 2026-11-28 afternoon
+- Code: src/clvla/mot_student.py (loss; arms seqbc/er/opd/lwf), scripts/mot/cl_student_stage.py, scripts/babel/
+  cl_student_arm.sbatch, scripts/mot/matrix_summary.py; tests/unit/test_mot_student.py (8 pass; 230 unit total).
+- Design note notes/vinit/design-cl-mot-student.md (+ critique section); preregistration
+  docs/CL_MOT_PILOT2_PREREGISTRATION.json (revised after critique, before any run).
+- Smoke 13:50 EST (commit 5868c40): opd-r100 and er-r10, 20 steps, COMPLETED 0:0, ~1.4 s/step.
+- Pilot t035 -> t063, 12 arms from .worktrees/run-e3b04bf (katef/preempt race, names pilot2b-<arm>):
+  seqbc 11311666/67, er-r10 68/69, opd-r10 70/71, lwf-r10 72/73, er-r10-s1 74/75, opd-r10-s1 76/77,
+  er-r10-s2 78/79, opd-r10-s2 80/81, er-r100 82/83, opd-r100 84/85, er-r1000 86/87, opd-r1000 88/89 (all 113116xx).
+  Outputs: outputs/cl_mot/<ts>_pilot2-<arm>/{stage1/eval.*, stage2/{history.jsonl, final.npz, eval.*}}.
+- n10 teachers: prep n10 done; t035 11311444, t063 11311447 (preempt), t042 11311448 running; t003, t016 pending.
+  A background loop deletes each n10 run's train checkpoints/ once its training is completed (disk: 192 G free at
+  14:05 EST; n10 peak would otherwise be ~170 G).
+
