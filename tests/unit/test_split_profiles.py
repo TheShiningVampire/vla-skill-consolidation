@@ -64,3 +64,17 @@ def test_n10_is_a_subset_of_n25_and_holds_out_the_other_40():
     tr25, va25 = resolve_split(dcfg, CFG, "n25")
     assert tr10 == list(range(10)) and set(tr10) < set(tr25)
     assert va10 == list(range(10, 50)) and va25 == list(range(25, 50)) and not set(tr10) & set(va10)
+
+
+def test_training_lock_root_defaults_to_output_root(tmp_path, monkeypatch):
+    from clvla.specialists import training_lock_root
+
+    monkeypatch.delenv("CLVLA_TRAINING_LOCK_DIR", raising=False)
+    assert training_lock_root(tmp_path) == tmp_path
+    monkeypatch.setenv("CLVLA_TRAINING_LOCK_DIR", "")
+    assert training_lock_root(tmp_path) == tmp_path
+    monkeypatch.setenv("CLVLA_TRAINING_LOCK_DIR", str(tmp_path / "job"))
+    assert training_lock_root(tmp_path) == tmp_path / "job"
+    with exclusive_training_lock(tmp_path / "job"):  # a job-local lock does not hold the shared root's slot
+        with exclusive_training_lock(tmp_path):
+            pass

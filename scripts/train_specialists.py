@@ -24,6 +24,7 @@ from clvla.specialists import (
     RunnerRefused,
     default_gpu_guard,
     parse_selection,
+    training_lock_root,
     run_serial,
     summarize_runs,
     task_seeds,
@@ -111,7 +112,7 @@ def main(argv=None) -> int:
                                resume_dir=Path(args.resume_dir) if args.resume_dir else None)
         return {"run_dir": out["run_dir"], "train_status": out["summary"]["status"]}
 
-    results = run_serial(tasks, run_one, guard=default_gpu_guard(ROOT), lock_root=output_root)
+    results = run_serial(tasks, run_one, guard=default_gpu_guard(ROOT), lock_root=training_lock_root(output_root))
     for r in results:
         print(r)
     rows = summarize_runs(sorted((output_root / spec.kind).glob(f"*_{spec.name}-t*")), control_indices=controls)

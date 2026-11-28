@@ -60,6 +60,14 @@ def max_concurrent_trainers() -> int:
     return n
 
 
+def training_lock_root(output_root: Path) -> Path:
+    """Where the trainer lock lives: `output_root` (default), or $CLVLA_TRAINING_LOCK_DIR when set. On a cluster each job
+    owns its GPU, so a job-local directory there keeps one job's lock from serialising every other job (and a killed
+    job from leaving a stale lock in the shared output root)."""
+    d = os.environ.get("CLVLA_TRAINING_LOCK_DIR", "")
+    return Path(d) if d else output_root
+
+
 @contextlib.contextmanager
 def exclusive_training_lock(output_root: Path, max_concurrent: Optional[int] = None) -> Iterator[Path]:
     """At most `max_concurrent` trainers at a time across processes (default from max_concurrent_trainers(), i.e. 1).

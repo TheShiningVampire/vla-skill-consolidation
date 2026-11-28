@@ -15,6 +15,9 @@
 set -euo pipefail
 source scripts/babel/race_claim.sh
 export CLVLA_GPU="${CUDA_VISIBLE_DEVICES%%,*}" CLVLA_USE_GPU=1
+# Each job owns its GPU: keep the trainer lock job-local (the default, outputs/, would serialise all jobs across nodes).
+export CLVLA_TRAINING_LOCK_DIR="${SLURM_TMPDIR:-${TMPDIR:-/tmp}}/clvla-lock-${SLURM_JOB_ID:-$$}"
+mkdir -p "$CLVLA_TRAINING_LOCK_DIR"
 source env.sh
 : "${SPEC:?set SPEC}" "${IDX:?set IDX}"
 echo "[teacher] host $(hostname) job ${SLURM_JOB_ID:-} gpu $CLVLA_GPU spec $SPEC idx $IDX commit $(git rev-parse --short HEAD)"
