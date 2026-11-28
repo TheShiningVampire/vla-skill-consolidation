@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Held-out evaluation of one chosen MoT teacher checkpoint (run once, after selection on states 0-9 picked STEP):
-# profile n25 held-out starts demo_25..49, env seed 7, ODE then SDE (scripts/combined_eval.py; resumable).
+# held-out starts of PROFILE (n25 default: demo_25..49; n10: demo_10..49), env seed 7, ODE then SDE (scripts/combined_eval.py; resumable).
 #   RUN=outputs/specialists/<run> STEP=<step> sbatch scripts/babel/heldout_teacher.sbatch  (or via race_submit.sh)
 #SBATCH --job-name=mot-heldout
 #SBATCH --gres=gpu:1
@@ -35,6 +35,6 @@ trap 'kill -TERM -- "-$SPID" 2>/dev/null || true' EXIT
 ok=0; for _ in $(seq 1 300); do curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null && { ok=1; break; }; kill -0 "$SPID" 2>/dev/null || break; sleep 3; done
 [ "$ok" = 1 ] || { echo "[heldout] server failed"; tail -20 "$OUT/logs/server_s${STEP}.log"; exit 1; }
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 scripts/py-sim -W ignore scripts/combined_eval.py --port "$PORT" --policy-id "${TAG}-s${STEP}" \
-  --positions "$POS" --modes "${MODES:-ode,sde}" --out "$OUT/heldout.jsonl" >> "$OUT/logs/eval.log" 2>&1
+  --positions "$POS" --modes "${MODES:-ode,sde}" --profile "${PROFILE:-n25}" --out "$OUT/heldout.jsonl" >> "$OUT/logs/eval.log" 2>&1
 scripts/py-policy scripts/mot/select_summary.py "$OUT/heldout.jsonl" | tee "$OUT/summary.txt"
 echo "[heldout] DONE $RUN s$STEP"
