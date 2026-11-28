@@ -15,16 +15,16 @@ checkpoint), ties to the latest step.
 | Task | Step | Selection (states 0-9) | Held-out demo_25..49 ODE | SDE |
 |---|---|---|---|---|
 | t035 | 3000 | 40/40 | 24/25 | 24/25 |
-| t063 | 3000 | 40/40 | see STATE.md | |
+| t063 | 3000 | 40/40 | 25/25 | 24/25 |
 | t042 | 3000 | 40/40 | 25/25 | 25/25 |
 | t003 | 3000 | 40/40 | 25/25 | 25/25 |
-| t016 | 2500 | 39/40 (s3000: 36/40) | see STATE.md | |
+| t016 | 2500 | 39/40 (s3000: 36/40) | 20/25 | 22/25 |
 
 ## Where
 - Hugging Face (private): `Vinit/vla-skill-consolidation-mot-teachers`, `n25/<task>/expert.npz` + train spec,
   history, selection and held-out summaries; `index_n25.json` lists all teachers.
-- Local: `outputs/specialists/20261128T*_mot-n25-sweep-lr2p5e-05-t0XX/` (the chosen expert npz only (others deleted 2026-11-28), latest
-  full train checkpoint, `selection/`, `heldout/`).
+- Local: `outputs/specialists/20261128T*_mot-n25-sweep-lr2p5e-05-t0XX/` (the chosen expert npz only; other npz and the train
+  checkpoints were deleted 2026-11-28 on Vinit's instruction), `selection/`, `heldout/`.
 - Load one: `CLVLA_USE_GPU=1 scripts/py-policy scripts/combined_serve.py --kind student --adapter <expert.npz> --port P`.
 
 ## Scripts (branch vinit/mot_experts)

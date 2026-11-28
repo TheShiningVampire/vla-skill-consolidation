@@ -63,6 +63,16 @@
 - 13:35 EST, Vinit's OK: deleted the 55 non-selected expert npz (88 G; list kept in the session scratchpad). Kept per
   teacher: the chosen npz (t016 s2500, others s3000) and the latest full train checkpoint (~14 G, step 3000).
   Non-selected checkpoints are NOT on HF; selection can no longer be re-run on them.
+- 13:34 EST held-out: t063 s3000 ODE 25/25, SDE 24/25; t016 s2500 ODE 20/25, SDE 22/25. All five n25 teachers on HF
+  (index_n25.json; 5 x expert.npz of 1,720,399,674 B checked on the hub, upload job 11311432).
+- 13:50 EST, Vinit ("keep only the good teacher, delete the rest"): removed the n25 full train checkpoints (71 G).
+  Each n25 run dir now holds only the chosen expert npz + logs/summaries. The teachers cannot be trained further from
+  where they stopped.
+- n10 teachers (Vinit, 13:45: "both in parallel" with the student trainer), from .worktrees/run-0eb691b:
+  prep n10 (LeRobot conversion only; renders exist) 11311442/43; teachers t035 11311444/45, t063 11311446/47,
+  t042 11311448/49, t003 11311450/51, t016 11311452/53 (afterany on prep; config mot_n10_lr2p5e-05.yaml, same recipe
+  as n25; SELECT_REPS=4, all checkpoints). Held-out for n10 = demo_10..49 (PROFILE=n10 in heldout_teacher.sbatch).
+- Replay sizes none/10/100/1000 (proposal) belong to the continual student runs, not to teachers.
 - Disk 13:25 EST: 970 G used, 55 G free (95%).
 - HF (private) Vinit/vla-skill-consolidation-mot-teachers: n25/{t035,t042,t003}/expert.npz (1,720,399,674 B each,
   sizes checked against the hub) + summaries + index_n25.json (katef-cpu job 11307545, 05:39 EST).
