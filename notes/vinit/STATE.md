@@ -38,6 +38,13 @@
   | t003 | 11304897 | 11304898 |
   | t016 | 11304899 | 11304900 |
 
+- Health (EST, 2026-11-28): t063 9 -> 91 steps 00:50:48 -> 00:53:18; t042 16 -> 102 and t003 9 -> 97 steps
+  00:54:51 -> 00:57:21; GPU 100%, 33.4 GB each. Student loader check: combined_serve --kind student loaded t035's
+  expert_00250.npz and answered /healthz after 30 s (katef-cpu job 11304995).
+- Disk: about 35 GB per teacher (14 GB latest train checkpoint + 12 x 1.7 GB npz); 221 GB free at 00:58.
+  The 10-demo variants need the non-selected npz removed first (ask Vinit).
+- After selection: scripts/babel/heldout_teacher.sbatch (RUN=..., STEP=...) once per chosen checkpoint.
+
 - Earlier plan (superseded): LR sweep on t035, races katef vs preempt (race names `mot_n25_sweep_lr<LR>-t035-r2`):
 
   | LR | katef job | preempt job |
