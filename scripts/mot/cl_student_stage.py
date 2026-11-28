@@ -239,8 +239,8 @@ def main():
         hist.write(json.dumps({"step": step, "completed_steps": step + 1, "step_time_s": round(time.time() - t0, 4),
                                "lr": float(lr_fn(step)), **info}) + "\n")
         hist.flush()
-        if (step + 1) % int(tr.get("save_interval", 500)) == 0 or step + 1 == spec.num_steps:
-            export(step + 1)
+        if (step + 1) % int(tr.get("save_interval", 500)) == 0 and step + 1 < spec.num_steps:
+            export(step + 1)  # intermediate exports only; the last step is written once, as final.npz
     export(spec.num_steps, final=True)
     (sdir / "done.json").write_text(json.dumps({
         "stage": k, "task": cur, "prev": prev, "arm": c["arm"], "lam": c["lam"], "replay_per_task": c["replay_per_task"],
