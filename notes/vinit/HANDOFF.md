@@ -1,4 +1,6 @@
-# Handoff (Vinit's MoT part), 2026-11-29 00:20 EST
+# Handoff (Vinit's MoT part), 2026-11-29 00:45 EST
+
+LATEST: see the CURRENT section at the top of notes/vinit/STATE.md (n10 teachers done; 16-run 5-task study running).
 
 Branch with everything: `vinit/mot_opd` (contains `vinit/mot_experts`). Jobs launch from frozen worktrees
 `.worktrees/run-<sha>` (copy .env, symlink outputs/logs/.libero, third_party/openpi -> ../../../third_party/openpi).

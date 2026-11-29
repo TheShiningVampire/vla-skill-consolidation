@@ -1,5 +1,24 @@
 # Vinit: MoT experts, weight merging, OPD (state as of 2026-11-27 23:59 EST)
 
+## CURRENT (2026-11-29 00:45 EST): read this first
+- n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
+  of 40: t035 s3000 40/40; t063 s750 39/37; t042 s2500 36/36; t003 s750 37/34; t016 s750 32/27.
+- 5-task study launched 00:45 from `.worktrees/run-aa9d4fd` (commit aa9d4fd; preregistration
+  docs/CL_MOT_SEQ5_PREREGISTRATION.json committed aa9d4fd + 4b315f1 before any run; design note
+  notes/vinit/design-cl-mot-seq5.md with critique). 16 runs, all on VRAM_96GB, race katef vs preempt, race names
+  `s5-<arm>-1`, run dirs outputs/cl_mot/<ts>_seq5-<arm>. Job ids (katef/preempt): seqbc 11318510/11, opd0 12/13,
+  lwf0 14/15, seqbc-s1 16/17, opd0-s1 18/19, lwf0-s1 20/21, seqbc-s2 22/23, opd0-s2 24/25, lwf0-s2 26/27,
+  er-r10 28/29, opd-r10 30/31, er-r100 32/33, opd-r100 34/35, er-r1000 36/37, opd-r1000 38/39, lwf-r10 40/41
+  (all 113185xx).
+- Smoke: stages 2-4 OK for opd0 and opd-r10; stage 5 OOM on 48 GB (5 teachers) -> everything on 96 GB. Stage-5
+  re-smoke on 96 GB: jobs 11318506/07 (opd0), 11318508/09 (opd-r10). lwf0 smoke stages 2-3 OK (11318331).
+- New arm lwf0 (control for opd0; commit aa9d4fd). opd0 no longer loads the current task's teacher.
+- Disk: ~132 G free before launch; 16 runs x 4 stages x 1.7 GB = 109 GB, plus smoke outputs (~25 GB in
+  outputs/cl_mot_smoke, deletable with Vinit's OK). Watch it.
+- Next: when runs finish, joint eval (cl_joint_eval.sbatch, VRAM_96GB): primary job = 16 stage-5 finals + stage 1 +
+  5 teachers on own task, all 5 tasks; matrix jobs = stage 2-4 finals (all seed-0 arms + seed-1/2 primary runs), each
+  with the stage-1 anchor. Then write docs/CL_MOT_SEQ5_RESULTS.md against the preregistration.
+
 ## Scope (decided with Vinit)
 - MoT teacher = pi0.5 300M action expert (+ action projections, time MLP) fully fine-tuned per task from pi05_libero; Gemma 2B + SigLIP frozen. (LoRA teachers `teacher-n25-s500` also adapt Gemma 2B, so they are not MoT.)
 - Tasks: Raoul's 5-task sequence t035 -> t063 -> t042 -> t003 -> t016, profile n25 (train demo_0..24, held-out demo_25..49).
