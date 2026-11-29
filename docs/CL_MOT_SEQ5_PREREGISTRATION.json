@@ -33,13 +33,14 @@
   "seeds": "training seed 0 for every arm; seeds 1 and 2 also for seqbc, opd0 and lwf0",
   "lwf0": "as opd0 (same swapped inputs), but the target is the previous stage's final student instead of the old task's teacher (control for 'any stay-close-to-before target')",
   "loss_weighting": "the loss is the mean over all 48 samples of a batch, so with lam = 1 the 16 swapped/replay samples carry 1/3 of the gradient and current-task BC 2/3; current-task samples per step are the same (32) as seq-BC, their loss share is not",
-  "memory": "stored per arm: seqbc nothing; er/opd/lwf M frames per old task; opd/opd0 the frozen old-task teacher experts (1.7 GB fp32 each, up to 4); lwf/lwf0 one previous student; reported with the results"
+  "memory": "stored per arm: seqbc nothing; er/opd/lwf M frames per old task; opd/opd0 the frozen old-task teacher experts (1.7 GB fp32 each, up to 4); lwf/lwf0 one previous student; reported with the results",
+  "training_gpu": "all runs train on VRAM_96GB (RTX PRO 6000): the 20-step smoke ran out of memory at stage 5 (5 teachers) on 48 GB; one GPU type also removes hardware as a difference between seeds and arms (decided 2026-11-29 00:40, before any run)"
  },
  "evaluation": {
   "primary_job": "one job (scripts/babel/cl_joint_eval.sbatch, VRAM_96GB) scoring every arm's stage-5 final student on all 5 tasks, plus the stage-1 student and each teacher on its own task (oracle); held-out n25 starts demo_25..49, ODE, 25 episodes per task, the same starts and noise seeds for every row",
   "matrix_jobs": "stage-2..4 final students of every seed-0 arm and of the seed-1/2 seqbc, opd0 and lwf0 runs, on all 5 tasks, in VRAM_96GB jobs that each also re-score the stage-1 student (determinism anchor); used for the success matrix, NBT, FWT and the learned-vs-forgotten split",
   "in_job": "the evaluations inside each training job (mixed GPU types) are kept as secondary",
-  "gpu_log": "training runs may use different GPU types; each run's GPU is logged and reported"
+  "gpu_log": "every run trains on RTX PRO 6000 (VRAM_96GB); the GPU name is logged per job"
  },
  "definitions": {
   "old_tasks": "t035, t063, t042, t003 (100 paired starts per student)",
