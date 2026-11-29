@@ -1,0 +1,74 @@
+{
+ "experiment": "Continual MoT student on 5 tasks t035 -> t063 -> t042 -> t003 -> t016 (configs/cl_mot/seq5-*.yaml)",
+ "written": "2026-11-29 ~00:45 EST, before any seq5 training or evaluation (only 20-step smoke runs exist); revised after an independent critique, still before any run",
+ "author": "Vinit Awale",
+ "design_note": "notes/vinit/design-cl-mot-seq5.md",
+ "arms": [
+  "seq5-seqbc",
+  "seq5-seqbc-s1",
+  "seq5-seqbc-s2",
+  "seq5-opd0",
+  "seq5-opd0-s1",
+  "seq5-opd0-s2",
+  "seq5-lwf0",
+  "seq5-lwf0-s1",
+  "seq5-lwf0-s2",
+  "seq5-er-r10",
+  "seq5-er-r100",
+  "seq5-er-r1000",
+  "seq5-opd-r10",
+  "seq5-opd-r100",
+  "seq5-opd-r1000",
+  "seq5-lwf-r10"
+ ],
+ "fixed_settings": {
+  "stage1_student": "n25 MoT teacher t035 (s3000)",
+  "stages_2_to_5": "2000 steps each on the stage's task (train demos demo_0..24), 32 current samples + 16 replay or prompt-swapped samples per step for arms that use them, AdamW lr 2.5e-5 warmup 150 cosine to 2.5e-6, EMA 0.99, clip 1.0; the final EMA weights start the next stage; no checkpoint selection",
+  "opd": "current: BC + 1.0 x velocity distillation to the current task's teacher; replay: 1.0 x distillation to the frame's task teacher",
+  "er": "BC on current and replay samples",
+  "lwf": "current: BC; replay: 1.0 x distillation to the previous stage's final student",
+  "opd0": "current: BC; swapped: 1.0 x distillation to an old task's teacher on copies of the first 16 current observations with that old task's tokenized instruction (task drawn uniformly over old tasks); no stored old frames",
+  "replay": "first M frames of a seeded permutation of each old task's train frames (nested across M); replay samples drawn uniformly over all stored frames",
+  "teachers": "n25 MoT teachers t035 s3000, t063 s3000, t042 s3000, t003 s3000, t016 s2500",
+  "seeds": "training seed 0 for every arm; seeds 1 and 2 also for seqbc, opd0 and lwf0",
+  "lwf0": "as opd0 (same swapped inputs), but the target is the previous stage's final student instead of the old task's teacher (control for 'any stay-close-to-before target')",
+  "loss_weighting": "the loss is the mean over all 48 samples of a batch, so with lam = 1 the 16 swapped/replay samples carry 1/3 of the gradient and current-task BC 2/3; current-task samples per step are the same (32) as seq-BC, their loss share is not",
+  "memory": "stored per arm: seqbc nothing; er/opd/lwf M frames per old task; opd/opd0 the frozen old-task teacher experts (1.7 GB fp32 each, up to 4); lwf/lwf0 one previous student; reported with the results"
+ },
+ "evaluation": {
+  "primary_job": "one job (scripts/babel/cl_joint_eval.sbatch, VRAM_96GB) scoring every arm's stage-5 final student on all 5 tasks, plus the stage-1 student and each teacher on its own task (oracle); held-out n25 starts demo_25..49, ODE, 25 episodes per task, the same starts and noise seeds for every row",
+  "matrix_jobs": "stage-2..4 final students of every seed-0 arm and of the seed-1/2 seqbc, opd0 and lwf0 runs, on all 5 tasks, in VRAM_96GB jobs that each also re-score the stage-1 student (determinism anchor); used for the success matrix, NBT, FWT and the learned-vs-forgotten split",
+  "in_job": "the evaluations inside each training job (mixed GPU types) are kept as secondary",
+  "gpu_log": "training runs may use different GPU types; each run's GPU is logged and reported"
+ },
+ "definitions": {
+  "old_tasks": "t035, t063, t042, t003 (100 paired starts per student)",
+  "retention": "successes of the stage-5 student on the 100 old-task starts",
+  "plasticity": "successes of the stage-5 student on t016 (of 25)",
+  "final_sr": "mean success over all 5 tasks of the stage-5 student",
+  "matrix": "R[k][j] = success on task j after stage k (k = 1..5)",
+  "NBT": "LIBERO negative backward transfer: mean over j = 1..4 of mean over k > j of (R[j][j] - R[k][j])",
+  "FWT": "mean over j = 2..5 of R[j][j] (success on a task right after learning it)",
+  "mcnemar": "exact one-sided binomial test on discordant start pairs (same task, same start index) between two students, pooled over tasks and over seeds where stated"
+ },
+ "preconditions": {
+  "P1_forgetting_exists": "seq5-seqbc retention (mean over seeds 0-2) <= oracle retention - 16, where oracle retention = sum of the 4 old teachers' own-task successes in the primary job. Per-task and per-seed losses reported. If P1 fails, C2/C3 and S1-S6 are reported but not read as method differences.",
+  "P2_forgetting_accumulates": "in the seed-0 seqbc matrix, t035 success is non-increasing over stages 2..5 up to 2 episodes of noise per step (reported, not a gate)"
+ },
+ "primary_claim": {
+  "C2": "opd0 retention >= seqbc retention + 8 averaged over seeds 0-2 AND >= +4 in every seed, AND the pooled exact one-sided McNemar test over the 300 paired old-task starts (100 x 3 seeds, seed s with seed s) gives p < 0.05, AND mean opd0 plasticity >= mean seqbc plasticity - 4",
+  "C3_attribution": "if C2 holds: opd0 retention >= lwf0 retention + 8 averaged over seeds with pooled McNemar p < 0.05 means the old teachers' knowledge carries it; otherwise the gain is credited to swapped-input self-distillation (lwf0), and the headline method is whichever of opd0/lwf0 retains more (lwf0 needs no teachers)",
+  "learned_vs_forgotten": "for opd0, lwf0 and seqbc, R[j][j] (success right after learning task j) is reported per seed; a retention difference is called forgetting only if R[j][j] differs by <= 4 between the arms for the tasks involved"
+ },
+ "secondary": {
+  "S1": "er-r10 retention >= seqbc retention + 8 (does tiny replay still remove forgetting over 4 stages?)",
+  "S2": "opd-r10 retention >= er-r10 retention + 8 and one-sided McNemar p < 0.05 over the 100 old-task starts (single seed; reported as exploratory if it passes)",
+  "S3": "opd-r100 retention >= er-r100 retention - 4 (a tie is expected)",
+  "S4": "plasticity of every arm >= seqbc plasticity - 4 (expected to be tight for opd-r* because the t016 teacher is 20/25 on held-out)",
+  "S5": "opd0 and lwf0 retention vs er-r10 retention (McNemar, single seed), and vs oracle routing (the 5 teachers each on their own task, which uses the same stored experts as opd0): reported next to C2, no threshold",
+  "S6": "lwf-r10 vs er-r10 and vs opd-r10 retention reported; no threshold",
+  "reported": "final_sr, NBT and FWT for every seed-0 arm with Wilson 95% intervals per cell; teacher memory (number of stored experts) and stored frames per arm"
+ },
+ "decision": "If P1 and C2 hold, OPD-0 is the headline continual method for the MoT arm (no stored data) and the merging/OPD comparison builds on it. If P1 holds and C2 fails, the headline is the replay comparison (S1-S3). Failures are reported as failures.",
+ "not_allowed": "No arm, lambda, step count or checkpoint is chosen on held-out starts; reserved seeds 12000-12007, 13000-13007, 15000 unused; no arm is re-run or dropped after its results are seen unless the job failed (then rerun unchanged and note it)."
+}

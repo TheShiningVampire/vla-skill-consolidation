@@ -23,6 +23,8 @@ def test_batch_plan_and_weights():
     assert arm_weights("opd0", 1.0) == ((1.0, 0.0), (0.0, 1.0))
     from clvla.mot_student import needs_teachers, uses_swap
     assert uses_swap("opd0") and not uses_replay("opd0") and needs_teachers("opd0") and not needs_teachers("lwf")
+    assert arm_weights("lwf0", 0.5) == ((1.0, 0.0), (0.0, 0.5)) and batch_plan("lwf0", 32, 16) == (32, 16)
+    assert uses_swap("lwf0") and not uses_replay("lwf0") and not needs_teachers("lwf0")
     w_bc, w_dist, idx = per_sample_weights("opd", 1.0, 2, [0, 1, 0], cur_slot=2)
     assert w_bc.tolist() == [1, 1, 0, 0, 0] and w_dist.tolist() == [1, 1, 1, 1, 1] and idx.tolist() == [2, 2, 0, 1, 0]
 

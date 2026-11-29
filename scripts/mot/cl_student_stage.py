@@ -150,9 +150,10 @@ def main():
 
     sources, slot = [], {}
     if needs_teachers(c["arm"]):
-        for i in prev + [cur]:
+        # opd0 never distils current samples (w_dist = 0 there), so its current-task teacher is not loaded.
+        for i in (prev if c["arm"] == "opd0" else prev + [cur]):
             slot[i] = len(sources); sources.append(expert_state_from(c["teachers"][i]))
-    elif c["arm"] == "lwf":
+    elif c["arm"] in ("lwf", "lwf0"):
         slot = {i: 0 for i in prev}; sources.append(expert_state_from(init_npz))
     sources = tuple(sources)
     cur_slot = slot.get(cur, 0)
@@ -173,7 +174,7 @@ def main():
             manifest["tasks"][f"t{i:03d}"] = {"repo": repo(i), "frames": len(ds), "indices": idx.tolist()}
         rep_act = np.stack(rep_act)
         rep_obs = jax.tree.map(lambda *xs: np.stack([np.asarray(x) for x in xs]), *rep_obs)
-    # opd0: only the earlier tasks' instructions are kept (tokenized exactly as their datasets do), no frames.
+    # opd0 / lwf0: only the earlier tasks' instructions are kept (tokenized exactly as their datasets do), no frames.
     swap_tok, swap_tasks = {}, []
     if uses_swap(c["arm"]):
         for i in prev:
