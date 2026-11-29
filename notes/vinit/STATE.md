@@ -121,4 +121,8 @@
   10 finished arms -> outputs/cl_mot/joint_pilot2/{eval.jsonl, eval.txt}; the two ER seeds get appended when done.
 - n10 finisher: scripts/mot/finish_teachers.sh running in the session (picks step, held-out with PROFILE=n10, removes
   non-chosen npz, uploads n10/ to HF). t003 chose s750 (40/40); held-out job 11314638/39.
+- 19:23 EST joint eval done -> docs/CL_MOT_PILOT2_RESULTS.md (P1 fail 24->17, C1 fail 25 vs 24, S1-S3 pass).
+- Vinit chose "5 tasks + OPD-0". opd0 arm implemented (commit on vinit/mot_opd), unit tests pass, not smoke-tested.
+- n10: t035 s3000, t042 s2500, t003 s750, t016 s750 held-out done; t063 being finished by finish_teachers.sh.
+- 2026-11-29 00:20: session handed off (context limit). Read notes/vinit/HANDOFF.md first.
 

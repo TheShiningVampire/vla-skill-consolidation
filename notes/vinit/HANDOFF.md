@@ -1,44 +1,46 @@
-# Handoff: MoT teachers (n25), 2026-11-28
+# Handoff (Vinit's MoT part), 2026-11-29 00:20 EST
 
-## What exists
-Five MoT teachers, one per task of the continual sequence t035 -> t063 -> t042 -> t003 -> t016. Each is the
-pi05_libero action expert (gemma_300m) plus action_in/out_proj and time_mlp_in/out, fully fine-tuned from
-pi05_libero with the VLM frozen, on demo_0..24 of the task (profile n25).
+Branch with everything: `vinit/mot_opd` (contains `vinit/mot_experts`). Jobs launch from frozen worktrees
+`.worktrees/run-<sha>` (copy .env, symlink outputs/logs/.libero, third_party/openpi -> ../../../third_party/openpi).
+Always pass `--qos` explicitly; race katef vs preempt with `scripts/babel/race_submit.sh` (new race name each time).
+Background waits in this harness expire silently: keep MAXS <= ~50 min and re-arm.
 
-Recipe (all five identical): `configs/training/mot_n25_sweep_lr2p5e-05.yaml` (the name is a leftover of the dropped
-LR sweep): lr 2.5e-5, warmup 150, cosine to 2.5e-6 over 3000 steps, batch 32 (~25 epochs), EMA 0.99, clip 1.0,
-fp32 expert export every 250 steps. No held-out validation loss.
+## 1. MoT teachers
+- n25 (train demo_0..24): DONE, on HF private `Vinit/vla-skill-consolidation-mot-teachers` `n25/<task>/expert.npz` +
+  `index_n25.json`. Held-out demo_25..49 ODE/SDE: t035 24/24, t063 25/24, t042 25/25, t003 25/25, t016 20/22 (of 25).
+  Recipe `configs/training/mot_n25_sweep_lr2p5e-05.yaml` (lr 2.5e-5, 3000 steps, batch 32, EMA 0.99); step = best
+  selection success on official init states 0-9 (40 ep), ties -> latest.
+- n10 (train demo_0..9, held-out demo_10..49, 40 ep): config `configs/training/mot_n10_lr2p5e-05.yaml`.
+  Chosen step / held-out ODE,SDE of 40: t035 s3000 40,40; t042 s2500 36,36; t003 s750 37,34; t016 s750 32,27;
+  t063: selection done, being finished. `scripts/mot/finish_teachers.sh` (running in the old session; restartable:
+  `PROFILE=n10 NAME=mot-n10-lr2p5e-05 FROZEN=.worktrees/run-0eb691b REPO=Vinit/vla-skill-consolidation-mot-teachers
+  bash scripts/mot/finish_teachers.sh 35 63 42 3 16`) picks t063's step, runs held-out, deletes non-chosen npz, then
+  uploads all five to `n10/` + `index_n10.json`. CHECK: `logs/` hf-upload job ok and hub sizes 1,720,399,674 B.
+- Local teacher dirs keep only the chosen npz (Vinit approved deleting the rest and the train checkpoints).
 
-Checkpoint choice, fixed before any held-out run: highest success on selection states 0-9 (4 reps, 40 ODE episodes per
-checkpoint), ties to the latest step.
+## 2. Continual student (src/clvla/mot_student.py, scripts/mot/cl_student_stage.py, scripts/babel/cl_student_arm.sbatch)
+- Arms: seqbc, er, opd (BC + velocity distillation to frozen teachers on current+replay), lwf (distil previous
+  student on replay), opd0 (NEW, unit-tested, NOT smoke-tested: no stored frames; copies of current obs with an earlier
+  task's instruction, target = that task's teacher). Config key `train.replay_batch` (optional) = extra replay/swap
+  samples on top of batch_size (pilot used the old 1:1 split of 32).
+- Pilot t035->t063 DONE: `docs/CL_MOT_PILOT2_RESULTS.md` (joint eval on one GPU type, `outputs/cl_mot/joint_pilot2`).
+  P1 FAIL (seqbc forgets only 24->17), C1 FAIL (OPD-10 25 vs ER-10 24): 10 replay frames already remove forgetting.
+  er-r10-s1/-s2 (jobs 11311675/79) were preempted and are still pending; they cannot change C1. Cancel them if GPUs
+  are needed.
+- Evaluation differs across GPU types (A6000 vs RTX PRO 6000): headline numbers must come from
+  `scripts/babel/cl_joint_eval.sbatch` (one job, constraint VRAM_96GB).
 
-| Task | Step | Selection (states 0-9) | Held-out demo_25..49 ODE | SDE |
-|---|---|---|---|---|
-| t035 | 3000 | 40/40 | 24/25 | 24/25 |
-| t063 | 3000 | 40/40 | 25/25 | 24/25 |
-| t042 | 3000 | 40/40 | 25/25 | 25/25 |
-| t003 | 3000 | 40/40 | 25/25 | 25/25 |
-| t016 | 2500 | 39/40 (s3000: 36/40) | 20/25 | 22/25 |
+## 3. Next (Vinit chose "5 tasks + OPD-0", 2026-11-28 evening)
+1. Smoke-test opd0 (SMOKE=1 with a 2-task opd0 config) on a GPU.
+2. Write 5-task configs `configs/cl_mot/seq5-<arm>.yaml`: sequence [35,63,42,3,16], init_npz = n25 t035 teacher,
+   teachers = the 5 n25 teacher npz (outputs/specialists/*_mot-n25-sweep-lr2p5e-05-tXXX/expert_npz/*.npz),
+   train: steps 2000, batch_size 32, replay_batch 16, lr 2.5e-5, warmup 150, decay 2.5e-6, EMA 0.99, save_interval 2000.
+   Arms: seqbc, er-r{10,100,1000}, opd-r{10,100,1000}, lwf-r10, opd0.
+3. Design note update + fresh-subagent critique (rule for GPU runs > 2 h), preregistration
+   `docs/CL_MOT_SEQ5_PREREGISTRATION.json` BEFORE running (metrics: final SR, NBT, FWT; paired McNemar; margins >= 2/25
+   averaged over tasks; OPD-0 vs seq-BC NBT as the new primary claim).
+4. Launch 9 arms (~3-4 h each), then one joint eval per stage-final student on a single GPU type -> 5x5 matrices.
+5. Weight-merging track (branch vinit/mot_weight_merging) not started: plan in notes/vinit/research_merge_opd.md.
 
-## Where
-- Hugging Face (private): `Vinit/vla-skill-consolidation-mot-teachers`, `n25/<task>/expert.npz` + train spec,
-  history, selection and held-out summaries; `index_n25.json` lists all teachers.
-- Local: `outputs/specialists/20261128T*_mot-n25-sweep-lr2p5e-05-t0XX/` (the chosen expert npz only; other npz and the train
-  checkpoints were deleted 2026-11-28 on Vinit's instruction), `selection/`, `heldout/`.
-- Load one: `CLVLA_USE_GPU=1 scripts/py-policy scripts/combined_serve.py --kind student --adapter <expert.npz> --port P`.
-
-## Scripts (branch vinit/mot_experts)
-`scripts/babel/train_teacher.sbatch` (train + selection, resumable, race katef/preempt via `race_submit.sh`),
-`scripts/babel/heldout_teacher.sbatch`, `scripts/mot/{select_eval,select_summary,upload_teachers}.py`.
-Jobs are launched from frozen worktrees `.worktrees/run-<sha>` (the resume signature includes the commit).
-
-## Known issues
-- `run_metadata.json` has `code.project.commit = null` (git failed inside the job); the training commit is in the
-  sbatch log and in `index_n25.json` (t035 494465c, others ff32201).
-- One selection server died once with an empty log (t063, s1250); the resubmitted job completed. Not reproduced.
-- Disk: ~35 GB per teacher, 55 GB free (95% used) on /data/user_data after five. The 10-demo variants need the non-selected
-  expert npz deleted first (needs Vinit's OK).
-
-## Next
-Merging track (vinit/mot_weight_merging) and OPD track (vinit/mot_opd); plans in `notes/vinit/research_merge_opd.md`
-and STATE.md decisions Q11-Q16.
+## Disk
+/data/user_data/vawale ~118 G free (00:10). Each student final npz 1.7 GB; 5-task arms ~7 GB each.
