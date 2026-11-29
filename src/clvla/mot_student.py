@@ -14,6 +14,8 @@ Arms (per-sample weights for current-task samples / replay samples):
   er:     current (1, 0),       replay (1, 0)
   opd:    current (1, lam),     replay (0, lam)   teacher = task's frozen MoT teacher
   lwf:    current (1, 0),       replay (0, lam)   teacher = previous-stage student
+  opd0:   current (1, 0),       swapped (0, lam)  no stored old data: copies of current-task observations with an
+                                                  earlier task's instruction, target = that task's frozen teacher
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from typing import Dict, Sequence, Tuple
 import numpy as np
 
 HEADS = ("action_in_proj/", "action_out_proj/", "time_mlp_in/", "time_mlp_out/")
-ARMS = ("seqbc", "er", "opd", "lwf")
+ARMS = ("seqbc", "er", "opd", "lwf", "opd0")
 ACTION_DIM_REAL = 7
 
 
@@ -41,11 +43,22 @@ def arm_weights(arm: str, lam: float) -> Tuple[Tuple[float, float], Tuple[float,
     if lam < 0:
         raise ValueError("lam must be >= 0")
     return {"seqbc": ((1.0, 0.0), (0.0, 0.0)), "er": ((1.0, 0.0), (1.0, 0.0)),
-            "opd": ((1.0, lam), (0.0, lam)), "lwf": ((1.0, 0.0), (0.0, lam))}[arm]
+            "opd": ((1.0, lam), (0.0, lam)), "lwf": ((1.0, 0.0), (0.0, lam)),
+            "opd0": ((1.0, 0.0), (0.0, lam))}[arm]
 
 
 def uses_replay(arm: str) -> bool:
-    return arm != "seqbc"
+    """Stores frames of earlier tasks."""
+    return arm in ("er", "opd", "lwf")
+
+
+def uses_swap(arm: str) -> bool:
+    """Second half of the batch = current-task observations with an earlier task's instruction (no stored data)."""
+    return arm == "opd0"
+
+
+def needs_teachers(arm: str) -> bool:
+    return arm in ("opd", "opd0")
 
 
 def load_expert_npz(path) -> Dict[str, np.ndarray]:
@@ -138,11 +151,15 @@ def sample_replay_indices(n_frames: int, m: int, seed: int) -> np.ndarray:
     return np.sort(np.random.default_rng(seed).permutation(n_frames)[:m])
 
 
-def batch_plan(arm: str, batch_size: int) -> Tuple[int, int]:
-    """(current, replay) samples per batch: 1:1 when the arm replays (as ER in the proposal), else all current."""
+def batch_plan(arm: str, batch_size: int, extra: int = None) -> Tuple[int, int]:
+    """(current, second-half) samples per batch. Default (pilot): batch_size split 1:1 when the arm replays or swaps,
+    else all current. With `extra`: batch_size current samples plus `extra` replay/swapped samples."""
+    second = uses_replay(arm) or uses_swap(arm)
+    if extra is not None:
+        return (batch_size, int(extra)) if second else (batch_size, 0)
     if batch_size % 2:
         raise ValueError("batch_size must be even")
-    return (batch_size // 2, batch_size // 2) if uses_replay(arm) else (batch_size, 0)
+    return (batch_size // 2, batch_size // 2) if second else (batch_size, 0)
 
 
 def per_sample_weights(arm: str, lam: float, n_cur: int, replay_task_slots: Sequence[int], cur_slot: int):

@@ -26,8 +26,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from clvla.config import load_experiment_config  # noqa: E402
 from clvla.lerobot_convert import repo_ids  # noqa: E402
-from clvla.mot_student import (batch_plan, load_expert_npz, make_loss_fn, per_sample_weights,  # noqa: E402
-                               sample_replay_indices, uses_replay)
+from clvla.mot_student import (batch_plan, load_expert_npz, make_loss_fn, needs_teachers,  # noqa: E402
+                               per_sample_weights, sample_replay_indices, uses_replay, uses_swap)
 from clvla.openpi_training import ASSET_ID, build_train_config, load_openpi_train_module, norm_stats_equal  # noqa: E402
 from clvla.training_core import GateFailure, TrainSpec  # noqa: E402
 
@@ -37,12 +37,12 @@ def load_cfg(path):
     for k in ("name", "arm", "lam", "replay_per_task", "sequence", "profile", "init_npz", "base_spec", "train"):
         if k not in c:
             raise SystemExit(f"config missing {k}")
-    if c["arm"] == "opd" and set(c.get("teachers", {})) < set(c["sequence"]):
-        raise SystemExit("opd needs a teacher npz for every task in the sequence")
+    if needs_teachers(c["arm"]) and not set(c["sequence"]) <= set(c.get("teachers", {})):
+        raise SystemExit(f"{c['arm']} needs a teacher npz for every task in the sequence")
     if uses_replay(c["arm"]) and int(c["replay_per_task"]) < 1:
         raise SystemExit(f"arm {c['arm']} needs replay_per_task >= 1")
     if not uses_replay(c["arm"]) and int(c["replay_per_task"]) != 0:
-        raise SystemExit("seqbc uses no replay; set replay_per_task: 0")
+        raise SystemExit(f"{c['arm']} stores no replay; set replay_per_task: 0")
     return c
 
 
@@ -104,7 +104,7 @@ def main():
     raw["train"] = dict(raw["train"], num_steps=steps, batch_size=int(tr["batch_size"]), val_interval=steps,
                         save_interval=min(int(tr.get("save_interval", 500)), steps))
     spec = TrainSpec.from_dict(raw)
-    n_cur, n_rep = batch_plan(c["arm"], spec.batch_size)
+    n_cur, n_rep = batch_plan(c["arm"], spec.batch_size, tr.get("replay_batch"))
     tc = build_train_config(spec, base_ckpt_dir=base_dir, train_repo=repo(cur), seed=seed,
                             checkpoint_base_dir=str(sdir / "unused_checkpoints"))
     tc = dataclasses.replace(tc, batch_size=n_cur, num_workers=int(tr.get("num_workers", 6)))
@@ -149,7 +149,7 @@ def main():
         return jax.device_put(ex, jax.sharding.NamedSharding(mesh, jax.sharding.PartitionSpec()))
 
     sources, slot = [], {}
-    if c["arm"] == "opd":
+    if needs_teachers(c["arm"]):
         for i in prev + [cur]:
             slot[i] = len(sources); sources.append(expert_state_from(c["teachers"][i]))
     elif c["arm"] == "lwf":
@@ -173,6 +173,16 @@ def main():
             manifest["tasks"][f"t{i:03d}"] = {"repo": repo(i), "frames": len(ds), "indices": idx.tolist()}
         rep_act = np.stack(rep_act)
         rep_obs = jax.tree.map(lambda *xs: np.stack([np.asarray(x) for x in xs]), *rep_obs)
+    # opd0: only the earlier tasks' instructions are kept (tokenized exactly as their datasets do), no frames.
+    swap_tok, swap_tasks = {}, []
+    if uses_swap(c["arm"]):
+        for i in prev:
+            tci = dataclasses.replace(tc, data=dataclasses.replace(tc.data, repo_id=repo(i)))
+            dci = tci.data.create(tci.assets_dirs, tci.model)
+            item = _data_loader.transform_dataset(_data_loader.create_torch_dataset(dci, tci.model.action_horizon, tci.model), dci)[0]
+            swap_tok[i] = {q: np.asarray(item[q]) for q in ("tokenized_prompt", "tokenized_prompt_mask")}
+        swap_tasks = list(prev)
+        manifest["swap_tasks"] = [f"t{i:03d}" for i in prev]
     (sdir / "replay_manifest.json").write_text(json.dumps(manifest))
 
     loader = _data_loader.create_data_loader(tc, sharding=data_sh, shuffle=True)
@@ -214,7 +224,16 @@ def main():
     for step in range(spec.num_steps):
         t0 = time.time()
         obs, act = next(data_iter)
-        if n_rep:
+        if n_rep and uses_swap(c["arm"]):
+            js = [swap_tasks[q] for q in r_np.integers(0, len(swap_tasks), size=n_rep)]
+            so = jax.tree.map(lambda x: x[:n_rep], obs)
+            so = dataclasses.replace(
+                so, tokenized_prompt=jnp.asarray(np.stack([swap_tok[j]["tokenized_prompt"] for j in js])),
+                tokenized_prompt_mask=jnp.asarray(np.stack([swap_tok[j]["tokenized_prompt_mask"] for j in js])))
+            obs = jax.tree.map(lambda x, y: jnp.concatenate([x, y], 0), obs, so)
+            act = jnp.concatenate([act, act[:n_rep]], 0)
+            slots = [slot[j] for j in js]
+        elif n_rep:
             pick = r_np.integers(0, len(rep_act), size=n_rep)
             ro = _model.Observation.from_dict(jax.tree.map(lambda x: x[pick], rep_obs))
             ra = rep_act[pick]
@@ -245,7 +264,7 @@ def main():
     (sdir / "done.json").write_text(json.dumps({
         "stage": k, "task": cur, "prev": prev, "arm": c["arm"], "lam": c["lam"], "replay_per_task": c["replay_per_task"],
         "batch": [n_cur, n_rep], "steps": spec.num_steps, "init": str(init_npz), "init_sha256": sha_file(init_npz),
-        "teachers": {f"t{i:03d}": str(c["teachers"][i]) for i in slot} if c["arm"] == "opd" else None,
+        "teachers": {f"t{i:03d}": str(c["teachers"][i]) for i in slot} if needs_teachers(c["arm"]) else None,
         "seconds": round(time.time() - t_start, 1)}, indent=1))
     print(f"[stage] done {sdir}")
     return 0
