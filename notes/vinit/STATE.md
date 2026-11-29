@@ -13,6 +13,10 @@
 - In-job ODE /25 so far: seqbc k4 = t003 25, t035/t042/t063 0 (complete forgetting). opd0 k3 = t035 19, t063 1,
   t042 24. lwf0 k3 = t035 22, t063 4, t042 25. Preliminary; headline numbers from the joint VRAM_96GB eval.
 - Disk 104 G free at 03:29.
+- 05:00: seed-0 seqbc/opd0/lwf0 COMPLETED. In-job stage-5 ODE /25 (t035 t063 t042 t003 | t016): seqbc 0 0 0 0 | 23;
+  opd0 22 18 25 21 | 23; lwf0 16 6 25 25 | 19. Re-raced with katef twins (katef stays 12): opd-r10 11320971/72
+  (+k5 preempt 73), opd-r100 11321540/41 (+k5 42), er-r100 11321543/44. Old ids 11320006/08/10/12, 11319992 cancelled
+  while pending.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
