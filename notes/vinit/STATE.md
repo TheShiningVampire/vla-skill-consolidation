@@ -17,6 +17,9 @@
   opd0 22 18 25 21 | 23; lwf0 16 6 25 25 | 19. Re-raced with katef twins (katef stays 12): opd-r10 11320971/72
   (+k5 preempt 73), opd-r100 11321540/41 (+k5 42), er-r100 11321543/44. Old ids 11320006/08/10/12, 11319992 cancelled
   while pending.
+- 07:51: seqbc-s2 and lwf0-s1 COMPLETED. Stage-5 in-job /25 (t035 t063 t042 t003 | t016): seqbc-s2 0 0 0 0 | 23;
+  lwf0-s1 18 12 17 25 | 19. Re-raced opd-r1000 11322937/38 (+k5 39), er-r1000 11322940/41 (old 11320014/16, 11319994
+  cancelled while pending). Only lwf-r10 (11319996) is still preempt-only.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
