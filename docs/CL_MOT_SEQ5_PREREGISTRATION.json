@@ -71,5 +71,10 @@
   "reported": "final_sr, NBT and FWT for every seed-0 arm with Wilson 95% intervals per cell; teacher memory (number of stored experts) and stored frames per arm"
  },
  "decision": "If P1 and C2 hold, OPD-0 is the headline continual method for the MoT arm (no stored data) and the merging/OPD comparison builds on it. If P1 holds and C2 fails, the headline is the replay comparison (S1-S3). Failures are reported as failures.",
- "not_allowed": "No arm, lambda, step count or checkpoint is chosen on held-out starts; reserved seeds 12000-12007, 13000-13007, 15000 unused; no arm is re-run or dropped after its results are seen unless the job failed (then rerun unchanged and note it)."
+ "not_allowed": "No arm, lambda, step count or checkpoint is chosen on held-out starts; reserved seeds 12000-12007, 13000-13007, 15000 unused; no arm is re-run or dropped after its results are seen unless the job failed (then rerun unchanged and note it).",
+ "amendment_1": {
+  "written": "2026-11-29 02:20 EST, before any stage-5 result or joint evaluation exists (only in-job stage-1/2 rows of 3 runs)",
+  "change": "training GPU type relaxed for throughput (Vinit: 'whatever gets us the compute'): seq-BC, ER, LwF and LwF-0 runs train on any GPU with >= 48 GB; OPD and OPD-0 runs train stages 2-4 on >= 48 GB and stage 5 (4-5 teachers, OOM on 48 GB) on >= 80 GB. The three runs already started (seqbc, opd0, lwf0 seed 0) stay on RTX PRO 6000. Each stage's GPU is logged (job log) and reported. Evaluation is unchanged: all headline numbers come from VRAM_96GB joint evaluation jobs.",
+  "cost": "seeds and arms may differ in training hardware (numerical noise only; the training code is identical)"
+ }
 }
