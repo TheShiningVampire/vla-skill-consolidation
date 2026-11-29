@@ -26,6 +26,11 @@
   stage 2-4 finals of the 10 finished runs; lists outputs/cl_mot_eval/lists/matrix_{1,2,3}.txt; out
   outputs/cl_mot_eval/20261129T1755Z_seq5-matrix-{1,2,3}): 11325829/30, 31/32, 33/34. Disk 30 G free; smoke outputs
   (42 G) await Vinit's OK to delete.
+- 16:15: 13/16 runs done (in-job stage-5 old-task mean /25: seqbc 0/0/0, lwf0 18/18/18.75, opd0 21.5/19/19,
+  er-r10 10.5, opd-r10 13, er-r100 23.25, er-r1000 23.75). Waiting: opd-r100, opd-r1000 stage 5 (>=80 GB, pending
+  katef 11325537/38, preempt 11321542/11322939), lwf-r10 stage 5. Matrix jobs 4/5 (lists matrix_{4,5}.txt, out
+  outputs/cl_mot_eval/20261129T2055Z_seq5-matrix-{4,5}): 11327794/95, 96/97. Smoke outputs deleted with Vinit's OK;
+  61 G free.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
