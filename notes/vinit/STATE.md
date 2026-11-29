@@ -31,6 +31,11 @@
   katef 11325537/38, preempt 11321542/11322939), lwf-r10 stage 5. Matrix jobs 4/5 (lists matrix_{4,5}.txt, out
   outputs/cl_mot_eval/20261129T2055Z_seq5-matrix-{4,5}): 11327794/95, 96/97. Smoke outputs deleted with Vinit's OK;
   61 G free.
+- 17:45: lwf-r10 11319996 hit its 8 h limit in stage 5 (step 1297, 2.87 s/step on preempt); stage 5 re-raced
+  11328720/22. opd-r100 done (in-job 22 23 23 24 | 23, old mean 23.0). opd-r1000 stage 5 running (11325538).
+  Matrix 1+2 done; stage-1 anchor identical in both (t035 24/25, others 0; RTX PRO 6000). Primary joint eval queued
+  (list outputs/cl_mot_eval/lists/primary.txt: stage1 + 16 finals + teachers t063/t042/t003/t016, all 5 tasks; out
+  outputs/cl_mot_eval/20261129T2245Z_seq5-primary): 11329201/02, afterany on opd-r1000 and lwf-r10 stage 5.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
