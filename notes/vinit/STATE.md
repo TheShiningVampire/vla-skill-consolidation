@@ -1,6 +1,20 @@
 # Vinit: MoT experts, weight merging, OPD (state as of 2026-11-27 23:59 EST)
 
-## CURRENT (2026-11-29 00:45 EST): read this first
+## CURRENT (2026-11-29 03:30 EST): read this first
+- katef cap: at most 12 of our jobs on katef (Vinit, 02:50). Preempt unlimited.
+- Running on katef (24 h, VRAM_96GB): seqbc 11318510 (stage 5 at 1905/2000), opd0 11318512 (stage 4 done, 3 stages),
+  lwf0 11318514 (stage 4 at 1966); seqbc-s1 11319981 (48 GB Ada, stage 2 at 1297). Run dirs
+  outputs/cl_mot/20261129T054341Z_seq5-seqbc, 20261129T054642Z_seq5-opd0, 20261129T060128Z_seq5-lwf0,
+  20261129T074208Z_seq5-seqbc-s1.
+- Resubmitted 02:20 (amendment_1, relaxed GPU type). katef+preempt race pairs: seqbc-s2 11319985/86, lwf0-s1 83/84,
+  lwf0-s2 87/88, er-r10 89/90, opd0-s1 stages2-4 97/98 + stage5 99/11320000, opd0-s2 11320001/02 + 03/04.
+  Preempt only (katef twins cancelled at 02:50): er-r100 11319992, er-r1000 94, lwf-r10 96, opd-r10 11320006 (+k5 08),
+  opd-r100 10 (+12), opd-r1000 14 (+16). At 03:29 all preempt jobs pending (Priority).
+- In-job ODE /25 so far: seqbc k4 = t003 25, t035/t042/t063 0 (complete forgetting). opd0 k3 = t035 19, t063 1,
+  t042 24. lwf0 k3 = t035 22, t063 4, t042 25. Preliminary; headline numbers from the joint VRAM_96GB eval.
+- Disk 104 G free at 03:29.
+
+## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
   of 40: t035 s3000 40/40; t063 s750 39/37; t042 s2500 36/36; t003 s750 37/34; t016 s750 32/27.
 - 5-task study launched 00:45 from `.worktrees/run-aa9d4fd` (commit aa9d4fd; preregistration
