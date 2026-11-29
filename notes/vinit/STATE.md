@@ -20,6 +20,12 @@
 - 07:51: seqbc-s2 and lwf0-s1 COMPLETED. Stage-5 in-job /25 (t035 t063 t042 t003 | t016): seqbc-s2 0 0 0 0 | 23;
   lwf0-s1 18 12 17 25 | 19. Re-raced opd-r1000 11322937/38 (+k5 39), er-r1000 11322940/41 (old 11320014/16, 11319994
   cancelled while pending). Only lwf-r10 (11319996) is still preempt-only.
+- 12:50: stage-5 in-job /25 (t035 t063 t042 t003 | t016): opd0-s2 24 15 21 16 | 21; opd-r10 18 17 7 10 | 22;
+  er-r100 25 22 23 23 | 20; seqbc-s1 0 0 0 0 | 23; lwf0-s2 16 12 25 22 | 21. katef twins added for stage 5:
+  opd-r10 11324854 (done), opd-r100 11325537, opd-r1000 11325538. Matrix eval jobs (VRAM_96GB, stage-1 anchor +
+  stage 2-4 finals of the 10 finished runs; lists outputs/cl_mot_eval/lists/matrix_{1,2,3}.txt; out
+  outputs/cl_mot_eval/20261129T1755Z_seq5-matrix-{1,2,3}): 11325829/30, 31/32, 33/34. Disk 30 G free; smoke outputs
+  (42 G) await Vinit's OK to delete.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
