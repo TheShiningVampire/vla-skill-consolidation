@@ -1,0 +1,30 @@
+# Continual MoT student, 5-task sequence t035 -> t063 -> t042 -> t003 -> t016 (Vinit, 2026-11-29). Arm opd0, replay 0 frames per earlier task.
+# Stage 1 student = the n25 MoT teacher t035; stages 2-5 train 2000 steps each on the next task.
+# Batches: 32 current samples, plus 16 replay (er/opd/lwf) or prompt-swapped (opd0) samples when the arm uses them.
+# Preregistration: docs/CL_MOT_SEQ5_PREREGISTRATION.json. Loss and arms: src/clvla/mot_student.py.
+name: seq5-opd0
+arm: opd0
+lam: 1.0
+replay_per_task: 0
+replay_seed: 0
+sequence: [35, 63, 42, 3, 16]
+profile: n25
+init_npz: outputs/specialists/20261128T053131Z_mot-n25-sweep-lr2p5e-05-t035/expert_npz/expert_03000.npz
+teachers:
+  35: outputs/specialists/20261128T053131Z_mot-n25-sweep-lr2p5e-05-t035/expert_npz/expert_03000.npz
+  63: outputs/specialists/20261128T054825Z_mot-n25-sweep-lr2p5e-05-t063/expert_npz/expert_03000.npz
+  42: outputs/specialists/20261128T055225Z_mot-n25-sweep-lr2p5e-05-t042/expert_npz/expert_03000.npz
+  3: outputs/specialists/20261128T055227Z_mot-n25-sweep-lr2p5e-05-t003/expert_npz/expert_03000.npz
+  16: outputs/specialists/20261128T061529Z_mot-n25-sweep-lr2p5e-05-t016/expert_npz/expert_02500.npz
+base_spec: configs/training/mot_n25_sweep_lr2p5e-05.yaml
+train:
+  steps: 2000
+  batch_size: 32
+  replay_batch: 16
+  peak_lr: 2.5e-05
+  warmup_steps: 150
+  decay_lr: 2.5e-06
+  ema_decay: 0.99
+  save_interval: 2000
+  num_workers: 6
+  seed: 0
