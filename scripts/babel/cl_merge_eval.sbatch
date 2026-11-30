@@ -25,6 +25,15 @@ SCR=$(mktemp -d "/scratch/${USER}/merge-${SLURM_JOB_ID:-$$}-XXXX" 2>/dev/null ||
 trap 'rm -rf "$SCR"' EXIT
 echo "[merge-eval] host $(hostname) job ${SLURM_JOB_ID:-} commit $(git rev-parse --short HEAD) scratch $SCR"
 nvidia-smi --query-gpu=name --format=csv,noheader | tee "$OUT/gpu.txt"
+if [ ! -f "$BASE" ]; then  # first job extracts the base expert leaves; others wait for it
+  if mkdir "$BASE.lock.d" 2>/dev/null; then
+    scripts/py-policy scripts/mot/merge_experts.py --config "$CFG" --base-cache "$BASE" --extract-base
+    rmdir "$BASE.lock.d"
+  else
+    for _ in $(seq 1 120); do [ -f "$BASE" ] && [ ! -d "$BASE.lock.d" ] && break; sleep 10; done
+  fi
+fi
+[ -f "$BASE" ] || { echo "[merge-eval] no base cache $BASE"; exit 1; }
 
 pos_of() { scripts/py-policy -c "
 import sys, yaml
