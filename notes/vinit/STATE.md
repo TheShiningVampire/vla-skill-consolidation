@@ -36,6 +36,8 @@
   Matrix 1+2 done; stage-1 anchor identical in both (t035 24/25, others 0; RTX PRO 6000). Primary joint eval queued
   (list outputs/cl_mot_eval/lists/primary.txt: stage1 + 16 finals + teachers t063/t042/t003/t016, all 5 tasks; out
   outputs/cl_mot_eval/20261129T2245Z_seq5-primary): 11329201/02, afterany on opd-r1000 and lwf-r10 stage 5.
+- 19:10: ALL 16 TRAINING RUNS DONE. In-job stage-5: opd-r1000 24 25 25 24 | 21 (old mean 24.5); lwf-r10 18 7 7 11 | 23
+  (10.75). Primary joint eval 11329201 RUNNING (started ~19:00, ~7 h). Matrix 3 done; 4/5 running.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
