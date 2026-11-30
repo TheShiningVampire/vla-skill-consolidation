@@ -3,7 +3,7 @@
 ## Claim tested
 Proposal Axis 2, second integration method. Can the five per-task MoT experts (n25 teachers, all fine-tuned from
 pi05_libero) be combined into ONE action expert by weight merging, with no data and no training, and how does that
-compare with offline expert-guided distillation (OPD-0: 79/100 retention, 23/25 new task, seed 0 joint eval)?
+compare with offline expert-guided distillation (OPD-0 seed 0: 86/100 retention, 23/25 new task; 79.3/100 mean of 3 seeds)?
 A second, trained arm (merge-then-continue) tests merging inside the sequential protocol.
 
 ## Acceptance test (one line)
@@ -53,3 +53,19 @@ the GPU type of the seq5 joint eval, so rows k = 2..5 give the 5x5 success matri
 ## Cost and timing
 Evaluation ~20 min per model on all 5 tasks. 12 + 4 + 5 small + 8 MTC models ~= 9 GPU-hours, split over 5-6 jobs.
 MTC training ~4 x 50 min per arm. If GPUs are free, results by ~09:00 EST.
+
+## Critique (fresh subagent, 02:40 EST) and changes made before any result
+- MTC arms train with NO_EVAL=1 (any GPU); stage{k}/final.npz (k=2..5) are then evaluated on all 5 tasks with
+  cl_joint_eval.sbatch on VRAM_96GB, and stage{k}/trained.npz (before interpolation) on its own task only
+  (separates "never learned task k" from "learned it, then the merge diluted it"). cl_joint_eval gained an optional
+  per-line task column (default unchanged).
+- Added the floor control scale0.0 (= theta_0 through the npz serving path) on all 5 tasks; needed to read FAIL <= 15
+  and D1.
+- At k=2 both MTC arms use alpha=0.5 with the same seed and init: stage 2 is a training-nondeterminism replicate,
+  not two models (7 distinct MTC models).
+- M3-M5 against seqbc (0/100) reduce to ">= 16/100"; added M6: mtc-a0.5-k5 vs ta-avg-k5 (exact McNemar on old-task
+  episodes, descriptive).
+- M1a and M1b are reported separately (two chances to pass, stated).
+- sbatch fixes: /scratch/$USER created, base-lock removed on failure, exact KEEP match, list read on fd 3.
+- Disk: ~48 G free; MTC keeps trained+final (27 G) + 2 kept merges + base (5 G). Watched; trained.npz of
+  stages 2-4 may be deleted after their evaluation if space runs low (asks Vinit first).

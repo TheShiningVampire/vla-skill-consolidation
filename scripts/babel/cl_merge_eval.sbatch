@@ -21,14 +21,16 @@ export CLVLA_GPU="${CUDA_VISIBLE_DEVICES%%,*}" CLVLA_USE_GPU=1
 source env.sh
 : "${CFG:?set CFG}" "${BASE:?set BASE}" "${LIST:?set LIST}" "${TASKS:?set TASKS}" "${OUT:?set OUT}"
 mkdir -p "$OUT/logs" "$OUT/merges" "$OUT/npz"
+mkdir -p "/scratch/${USER}" 2>/dev/null || true
 SCR=$(mktemp -d "/scratch/${USER}/merge-${SLURM_JOB_ID:-$$}-XXXX" 2>/dev/null || mktemp -d "${TMPDIR:-/tmp}/merge-XXXX")
 trap 'rm -rf "$SCR"' EXIT
 echo "[merge-eval] host $(hostname) job ${SLURM_JOB_ID:-} commit $(git rev-parse --short HEAD) scratch $SCR"
 nvidia-smi --query-gpu=name --format=csv,noheader | tee "$OUT/gpu.txt"
 if [ ! -f "$BASE" ]; then  # first job extracts the base expert leaves; others wait for it
   if mkdir "$BASE.lock.d" 2>/dev/null; then
+    trap 'rmdir "$BASE.lock.d" 2>/dev/null; rm -rf "$SCR"' EXIT
     scripts/py-policy scripts/mot/merge_experts.py --config "$CFG" --base-cache "$BASE" --extract-base
-    rmdir "$BASE.lock.d"
+    rmdir "$BASE.lock.d"; trap 'rm -rf "$SCR"' EXIT
   else
     for _ in $(seq 1 120); do [ -f "$BASE" ] && [ ! -d "$BASE.lock.d" ] && break; sleep 10; done
   fi
@@ -43,7 +45,7 @@ print(next(r['position'] for r in rows if int(r['libero_90_index']) == int(sys.a
 
 run_list() {  # run_list <list> <heldout|select>
   local list=$1 kind=$2
-  while read -r pid spec tasks; do
+  while read -r -u 3 pid spec tasks; do
     [ -z "$pid" ] && continue
     local done_flag="$OUT/merges/.$kind.$pid.done"
     [ -f "$done_flag" ] && { echo "[merge-eval] skip $kind $pid (done)"; continue; }
@@ -71,12 +73,12 @@ run_list() {  # run_list <list> <heldout|select>
     fi
     kill -TERM -- "-$SPID" 2>/dev/null || true; wait "$SPID" 2>/dev/null || true
     if [ "$npz" = "$SCR/$pid.npz" ]; then
-      if grep -qw -- "$pid" <<<"${KEEP:-}"; then cp "$npz" "$OUT/npz/.$pid.partial" && mv "$OUT/npz/.$pid.partial" "$OUT/npz/$pid.npz"; fi
+      if [[ " ${KEEP:-} " == *" $pid "* ]]; then cp "$npz" "$OUT/npz/.$pid.partial" && mv "$OUT/npz/.$pid.partial" "$OUT/npz/$pid.npz"; fi
       rm -f "$npz"
     fi
     touch "$done_flag"
     echo "[merge-eval] done $kind $pid"
-  done < "$list"
+  done 3< "$list"
 }
 
 [ -n "${SELECT_LIST:-}" ] && run_list "$SELECT_LIST" select

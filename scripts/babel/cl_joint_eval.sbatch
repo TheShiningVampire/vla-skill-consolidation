@@ -2,7 +2,7 @@
 # Evaluate several students in ONE job on ONE GPU type (evaluation differs across GPU types), same held-out starts and
 # noise seeds for all: scripts/combined_eval.py per student, rows appended to one jsonl (resumable), then a summary.
 #   LIST=<file with lines "policy_id npz_path"> TASKS="35 63" OUT=<dir> sbatch scripts/babel/cl_joint_eval.sbatch
-#   Optional: PROFILE (n25), EVAL_MODES (ode).
+#   Optional: PROFILE (n25), EVAL_MODES (ode). A third column "35,63" restricts that line to those tasks.
 #SBATCH --job-name=cl-joint-eval
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=VRAM_96GB
@@ -25,9 +25,18 @@ import sys, yaml
 m = yaml.safe_load(open('configs/task_manifest.yaml'))
 rows = m['tasks'] if isinstance(m, dict) and 'tasks' in m else m
 print(next(r['position'] for r in rows if int(r['libero_90_index']) == int(sys.argv[1])))" "$i")"); done
-P=$(IFS=,; echo "${positions[*]}")
-while read -r pid npz; do
+P_ALL=$(IFS=,; echo "${positions[*]}")
+while read -r -u 3 pid npz tasks; do
   [ -z "$pid" ] && continue
+  P=$P_ALL
+  if [ -n "${tasks:-}" ]; then
+    pp=(); for i in ${tasks//,/ }; do pp+=("$(scripts/py-policy -c "
+import sys, yaml
+m = yaml.safe_load(open('configs/task_manifest.yaml'))
+rows = m['tasks'] if isinstance(m, dict) and 'tasks' in m else m
+print(next(r['position'] for r in rows if int(r['libero_90_index']) == int(sys.argv[1])))" "$i")"); done
+    P=$(IFS=,; echo "${pp[*]}")
+  fi
   [ -f "$npz" ] || { echo "[joint] missing $npz"; exit 1; }
   scripts/gpu_guard.sh "$CLVLA_GPU"
   PORT=$("$CLVLA_SIM_PY" -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
@@ -40,6 +49,6 @@ while read -r pid npz; do
     --positions "$P" --modes "${EVAL_MODES:-ode}" --profile "${PROFILE:-n25}" --out "$OUT/eval.jsonl" >> "$OUT/logs/eval.log" 2>&1
   kill -TERM -- "-$SPID" 2>/dev/null || true; wait "$SPID" 2>/dev/null || true
   echo "[joint] done $pid"
-done < "$LIST"
+done 3< "$LIST"
 scripts/py-policy scripts/mot/matrix_summary.py "$OUT/eval.jsonl" | tee "$OUT/eval.txt"
 echo "[joint] DONE $OUT"

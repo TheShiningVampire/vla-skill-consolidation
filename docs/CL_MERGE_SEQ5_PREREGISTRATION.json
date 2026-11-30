@@ -3,24 +3,117 @@
   "written": "2026-11-30T02:15:00-05:00",
   "written_before_results": true,
   "design_note": "notes/vinit/design-cl-merge-seq5.md",
-  "eval": {"starts": "n25 held-out demo_25..49", "episodes_per_task": 25, "mode": "ode", "gpu": "VRAM_96GB (RTX PRO 6000)",
-           "tasks": [35, 63, 42, 3, 16], "oracle": {"35": 24, "63": 24, "42": 25, "3": 25, "16": 22, "total": 120}},
-  "metrics": {"retention": "sum over t035,t063,t042,t003 at k=5 (of 100)", "plasticity": "t016 at k=5 (of 25)",
-              "final_total": "sum over 5 tasks at k=5 (of 125)", "NBT": "mean over j<5 of R[j][j]-R[5][j]", "FWT": "as in seq5_analyze.py"},
-  "claims": {
-    "M1a": {"model": "ta-avg-k5", "PASS": "final_total >= 72 and every task >= 8", "FAIL": "final_total <= 15", "else": "WEAK"},
-    "M1b": {"model": "ties-k5", "PASS": "final_total >= 72 and every task >= 8", "FAIL": "final_total <= 15", "else": "WEAK"},
-    "M2": {"models": ["ta-avg-k5", "ties-k5", "magmax-k5", "mtc-a0.5-k5", "mtc-a1k-k5"], "vs": "seq5-opd0-k5 (seed 0)",
-           "test": "exact McNemar on paired episodes (same start, same noise seed), two-sided", "claim": "descriptive: report difference and p"},
-    "M3": {"model": "magmax-k5", "vs": "seq5-seqbc-k5", "PASS": "retention >= seqbc + 16 and McNemar p < 0.05 on old-task episodes"},
-    "M4": {"model": "mtc-a0.5-k5", "vs": "seq5-seqbc-k5", "PASS": "retention >= seqbc + 16 and McNemar p < 0.05 on old-task episodes",
-           "secondary": "plasticity >= 14 (oracle 22 - 8)"},
-    "M5": {"model": "mtc-a1k-k5", "vs": "seq5-seqbc-k5", "PASS": "same rule as M4"},
-    "D1": {"models": "scale0.2-t{35,63,42,3,16} on own task", "rule": "if >= 3 of 5 score <= 8/25, a 1/5 average is expected to fail from dilution alone"},
-    "L1": {"selection": "lam in {0.2,0.4,0.6,0.8,1.0}, ta k=5, official init states 0-9, 1 rep, ODE; lam* = highest total, ties -> smaller lam",
-           "report": "held-out of lam*; other lam values are a reported curve, not a result"}
+  "eval": {
+    "starts": "n25 held-out demo_25..49",
+    "episodes_per_task": 25,
+    "mode": "ode",
+    "gpu": "VRAM_96GB (RTX PRO 6000)",
+    "tasks": [
+      35,
+      63,
+      42,
+      3,
+      16
+    ],
+    "oracle": {
+      "35": 24,
+      "63": 24,
+      "42": 25,
+      "3": 25,
+      "16": 22,
+      "total": 120
+    }
   },
-  "smoke": {"model": "scale1.0-t35 on t035", "expect": "within 2 of the teacher's 24/25"},
+  "metrics": {
+    "retention": "sum over t035,t063,t042,t003 at k=5 (of 100)",
+    "plasticity": "t016 at k=5 (of 25)",
+    "final_total": "sum over 5 tasks at k=5 (of 125)",
+    "NBT": "mean over j<5 of R[j][j]-R[5][j]",
+    "FWT": "as in seq5_analyze.py"
+  },
+  "claims": {
+    "M1a": {
+      "model": "ta-avg-k5",
+      "PASS": "final_total >= 72 and every task >= 8",
+      "FAIL": "final_total <= 15",
+      "else": "WEAK"
+    },
+    "M1b": {
+      "model": "ties-k5",
+      "PASS": "final_total >= 72 and every task >= 8",
+      "FAIL": "final_total <= 15",
+      "else": "WEAK"
+    },
+    "M2": {
+      "models": [
+        "ta-avg-k5",
+        "ties-k5",
+        "magmax-k5",
+        "mtc-a0.5-k5",
+        "mtc-a1k-k5"
+      ],
+      "vs": "seq5-opd0-k5 (seed 0)",
+      "test": "exact McNemar on paired episodes (same start, same noise seed), two-sided",
+      "claim": "descriptive: report difference and p"
+    },
+    "M3": {
+      "model": "magmax-k5",
+      "vs": "seq5-seqbc-k5",
+      "PASS": "retention >= seqbc + 16 and McNemar p < 0.05 on old-task episodes"
+    },
+    "M4": {
+      "model": "mtc-a0.5-k5",
+      "vs": "seq5-seqbc-k5",
+      "PASS": "retention >= seqbc + 16 and McNemar p < 0.05 on old-task episodes",
+      "secondary": "plasticity >= 14 (oracle 22 - 8)"
+    },
+    "M5": {
+      "model": "mtc-a1k-k5",
+      "vs": "seq5-seqbc-k5",
+      "PASS": "same rule as M4"
+    },
+    "D1": {
+      "models": "scale0.2-t{35,63,42,3,16} on own task",
+      "rule": "if >= 3 of 5 score <= 8/25, a 1/5 average is expected to fail from dilution alone"
+    },
+    "L1": {
+      "selection": "lam in {0.2,0.4,0.6,0.8,1.0}, ta k=5, official init states 0-9, 1 rep, ODE; lam* = highest total, ties -> smaller lam",
+      "report": "held-out of lam*; other lam values are a reported curve, not a result"
+    }
+  },
+  "smoke": {
+    "model": "scale1.0-t35 on t035",
+    "expect": "within 2 of the teacher's 24/25"
+  },
   "seeds": "merges deterministic; MTC training seed 0 only",
-  "fixed_hyperparameters": {"ta_avg": "lam=1/k", "ties": {"keep": 0.2, "lam": 1.0}, "magmax": {"lam": 1.0}, "mtc": {"alpha": [0.5, "1/k"], "steps": 2000, "recipe": "configs/cl_mot/seq5-seqbc.yaml"}}
+  "fixed_hyperparameters": {
+    "ta_avg": "lam=1/k",
+    "ties": {
+      "keep": 0.2,
+      "lam": 1.0
+    },
+    "magmax": {
+      "lam": 1.0
+    },
+    "mtc": {
+      "alpha": [
+        0.5,
+        "1/k"
+      ],
+      "steps": 2000,
+      "recipe": "configs/cl_mot/seq5-seqbc.yaml"
+    }
+  },
+  "amendment_1": {
+    "written": "2026-11-30T02:45:00-05:00",
+    "before_results": true,
+    "changes": [
+      "floor control scale0.0 on all 5 tasks",
+      "MTC final.npz k=2..5 evaluated on all 5 tasks by cl_joint_eval (VRAM_96GB); trained.npz k=2..5 on own task",
+      "MTC stage 2 identical config in both arms: a replicate, 7 distinct MTC models",
+      "M6: mtc-a0.5-k5 vs ta-avg-k5, exact McNemar on old-task episodes, descriptive",
+      "M1a and M1b reported separately",
+      "reference opd0 seed 0 = 86/100 retention (79.3 = 3-seed mean)"
+    ]
+  }
 }
