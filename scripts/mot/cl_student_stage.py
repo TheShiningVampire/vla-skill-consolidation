@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from clvla.config import load_experiment_config  # noqa: E402
 from clvla.lerobot_convert import repo_ids  # noqa: E402
+from clvla.mot_merge import interpolate, merge_alpha  # noqa: E402
 from clvla.mot_student import (batch_plan, load_expert_npz, make_loss_fn, needs_teachers,  # noqa: E402
                                per_sample_weights, sample_replay_indices, uses_replay, uses_swap)
 from clvla.openpi_training import ASSET_ID, build_train_config, load_openpi_train_module, norm_stats_equal  # noqa: E402
@@ -43,6 +44,7 @@ def load_cfg(path):
         raise SystemExit(f"arm {c['arm']} needs replay_per_task >= 1")
     if not uses_replay(c["arm"]) and int(c["replay_per_task"]) != 0:
         raise SystemExit(f"{c['arm']} stores no replay; set replay_per_task: 0")
+    merge_alpha(c.get("merge_alpha"), 2)  # validates; absent = off (the seq5 configs)
     return c
 
 
@@ -261,8 +263,19 @@ def main():
         hist.flush()
         if (step + 1) % int(tr.get("save_interval", 500)) == 0 and step + 1 < spec.num_steps:
             export(step + 1)  # intermediate exports only; the last step is written once, as final.npz
-    export(spec.num_steps, final=True)
+    alpha = merge_alpha(c.get("merge_alpha"), k)
+    if alpha is None:
+        export(spec.num_steps, final=True)
+    else:  # merge-then-continue: final = (1 - alpha) * init + alpha * trained EMA; the next stage starts from final
+        ps = state.ema_params if state.ema_params is not None else state.params
+        f = traverse_util.flatten_dict(ps.filter(tc.trainable_filter).to_pure_dict(), sep="/")
+        trained = {q: np.asarray(jax.device_get(v), np.float32) for q, v in f.items()}
+        for name, d in (("trained.npz", trained), ("final.npz", interpolate(init, trained, alpha))):
+            tmp = sdir / ("." + name + ".partial.npz")
+            np.savez(tmp, **{q.replace("/", "__"): v for q, v in d.items()})
+            os.replace(tmp, sdir / name)
     (sdir / "done.json").write_text(json.dumps({
+        "merge_alpha": alpha,
         "stage": k, "task": cur, "prev": prev, "arm": c["arm"], "lam": c["lam"], "replay_per_task": c["replay_per_task"],
         "batch": [n_cur, n_rep], "steps": spec.num_steps, "init": str(init_npz), "init_sha256": sha_file(init_npz),
         "teachers": {f"t{i:03d}": str(c["teachers"][i]) for i in slot} if needs_teachers(c["arm"]) else None,

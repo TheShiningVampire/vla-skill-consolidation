@@ -4,7 +4,8 @@
 # Stage 1 is the config's init_npz (the t035 teacher); its row is evaluated once, before stage 2. Resumable: finished
 # stages and finished episodes are skipped (an interrupted stage restarts from its beginning).
 #   CFG=configs/cl_mot/<cfg>.yaml sbatch scripts/babel/cl_student_arm.sbatch   (or via race_submit.sh)
-#   Optional: STAGES="2" (default: all), EVAL_MODES (ode), SMOKE=1 (tiny run into outputs/cl_mot_smoke, no eval).
+#   Optional: STAGES="2" (default: all), EVAL_MODES (ode), SMOKE=1 (tiny run into outputs/cl_mot_smoke, no eval),
+#   NO_EVAL=1 (train only; evaluate later with cl_joint_eval.sbatch).
 #SBATCH --job-name=cl-student
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=VRAM_48GB|VRAM_80GB|VRAM_96GB|VRAM_141GB
@@ -63,13 +64,14 @@ evaluate() {  # evaluate <npz> <policy-id> <out.jsonl> <task indices...>
 }
 
 INIT=$(scripts/py-policy -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['init_npz'])" "$CFG")
-if [ "${SMOKE:-0}" != 1 ] && [ ! -f "$RUN/stage1/eval.txt" ]; then
+if [ "${SMOKE:-0}" != 1 ] && [ "${NO_EVAL:-0}" != 1 ] && [ ! -f "$RUN/stage1/eval.txt" ]; then
   evaluate "$INIT" "${NAME}-k1" "$RUN/stage1/eval.jsonl" "${SEQA[0]}" "${SEQA[1]}"
 fi
 for k in $(seq 2 "$K"); do
   if [ -n "${STAGES:-}" ] && ! grep -qw "$k" <<<"$STAGES"; then continue; fi
   scripts/py-policy scripts/mot/cl_student_stage.py --config "$CFG_RUN" --run "$RUN" --stage "$k"
   [ "${SMOKE:-0}" = 1 ] && continue
+  [ "${NO_EVAL:-0}" = 1 ] && continue
   if [ ! -f "$RUN/stage$k/eval.txt" ]; then
     n=$(( k < K ? k + 1 : K ))
     evaluate "$RUN/stage$k/final.npz" "${NAME}-k$k" "$RUN/stage$k/eval.jsonl" "${SEQA[@]:0:$n}"
