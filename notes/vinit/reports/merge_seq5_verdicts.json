@@ -1,0 +1,133 @@
+{
+ "ta-avg-k5": {
+  "total": 10,
+  "n": 125,
+  "per_task": {
+   "t035": 0,
+   "t063": 10,
+   "t042": 0,
+   "t003": 0,
+   "t016": 0
+  },
+  "verdict": "FAIL"
+ },
+ "ties-k5": {
+  "total": 1,
+  "n": 125,
+  "per_task": {
+   "t035": 0,
+   "t063": 1,
+   "t042": 0,
+   "t003": 0,
+   "t016": 0
+  },
+  "verdict": "FAIL"
+ },
+ "magmax-k5 vs seqbc": {
+  "retention": 2,
+  "seqbc": 0,
+  "discordant": [
+   2,
+   0
+  ],
+  "p": 0.5,
+  "plasticity": 10,
+  "verdict": "FAIL"
+ },
+ "seq5-mtc-a0.5-k5 vs seqbc": {
+  "retention": 11,
+  "seqbc": 0,
+  "discordant": [
+   11,
+   0
+  ],
+  "p": 0.0009765625,
+  "plasticity": 1,
+  "verdict": "FAIL"
+ },
+ "seq5-mtc-a1k-k5 vs seqbc": {
+  "retention": 27,
+  "seqbc": 0,
+  "discordant": [
+   27,
+   0
+  ],
+  "p": 1.4901161193847656e-08,
+  "plasticity": 0,
+  "verdict": "PASS"
+ },
+ "ta-avg-k5 vs opd0 (M2)": {
+  "total": 10,
+  "opd0": 109,
+  "discordant": [
+   3,
+   102
+  ],
+  "p": 9.516916568199439e-27
+ },
+ "ties-k5 vs opd0 (M2)": {
+  "total": 1,
+  "opd0": 109,
+  "discordant": [
+   0,
+   108
+  ],
+  "p": 6.162975822039155e-33
+ },
+ "magmax-k5 vs opd0 (M2)": {
+  "total": 12,
+  "opd0": 109,
+  "discordant": [
+   2,
+   99
+  ],
+  "p": 4.064211383698653e-27
+ },
+ "seq5-mtc-a0.5-k5 vs opd0 (M2)": {
+  "total": 12,
+  "opd0": 109,
+  "discordant": [
+   1,
+   98
+  ],
+  "p": 3.155443620884047e-28
+ },
+ "seq5-mtc-a1k-k5 vs opd0 (M2)": {
+  "total": 27,
+  "opd0": 109,
+  "discordant": [
+   6,
+   88
+  ],
+  "p": 8.807936656038951e-20
+ },
+ "M6 mtc-a0.5-k5 vs ta-avg-k5 (old tasks)": {
+  "discordant": [
+   10,
+   9
+  ],
+  "p": 1.0
+ },
+ "D1 scale0.2 own task": {
+  "scores": {
+   "35": 0,
+   "63": 4,
+   "42": 0,
+   "3": 0,
+   "16": 0
+  },
+  "n_le_8": 5,
+  "verdict": "dilution alone explains the 1/5 average failing"
+ },
+ "floor scale0.0-base": {
+  "t035": 1,
+  "t063": 0,
+  "t042": 0,
+  "t003": 0,
+  "t016": 0
+ },
+ "smoke scale1.0-t35": [
+  23,
+  25
+ ]
+}

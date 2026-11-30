@@ -1,6 +1,15 @@
 # Vinit: MoT experts, weight merging, OPD (state as of 2026-11-27 23:59 EST)
 
-## CURRENT (2026-11-30 02:35 EST): weight merging running (Vinit: "continue with weight merging, use GPUs")
+## CURRENT (2026-11-30 07:30 EST): weight merging done
+- All merge evals and both MTC runs COMPLETED (jobs 11335136/38/40/42/44, 11334710/12, 11335121/22; all RTX PRO 6000).
+  Results docs/CL_MERGE_SEQ5_RESULTS.md, verdicts notes/vinit/reports/merge_seq5_verdicts.json (scripts/mot/merge_analyze.py).
+- Final /125: TA avg 10, TIES 1, MagMax 12, MTC a=0.5 12, MTC a=1/k 27, base 1; opd0 109. M1a/M1b FAIL, M3 FAIL,
+  M4 FAIL, M5 PASS (27 vs seqbc 0, plasticity 0), D1: 1/5-scaled single experts all <= 4/25 (dilution).
+- Kept npz: outputs/cl_merge/20261130T0730Z_seq5-merge-{1,2}/npz/{ta-avg-k5,ties-k5}.npz; MTC runs keep trained+final
+  per stage (~27 G). Disk 14 G free at 07:30.
+- Possible next: frozen-interface experts then merge; merge + OPD repair; routing.
+
+## Previous CURRENT (2026-11-30 02:35 EST): weight merging running (Vinit: "continue with weight merging, use GPUs")
 - Code 111bc7d (run worktree .worktrees/run-111bc7d): src/clvla/mot_merge.py (TA, TIES, MagMax, interpolate),
   scripts/mot/merge_experts.py, scripts/babel/cl_merge_eval.sbatch, merge_alpha option in cl_student_stage.py (off by
   default). Design note notes/vinit/design-cl-merge-seq5.md (+ critique), prereg docs/CL_MERGE_SEQ5_PREREGISTRATION.json
