@@ -1,6 +1,23 @@
 # Vinit: MoT experts, weight merging, OPD (state as of 2026-11-27 23:59 EST)
 
-## CURRENT (2026-11-30 01:15 EST): seq5 study complete
+## CURRENT (2026-11-30 02:35 EST): weight merging running (Vinit: "continue with weight merging, use GPUs")
+- Code 111bc7d (run worktree .worktrees/run-111bc7d): src/clvla/mot_merge.py (TA, TIES, MagMax, interpolate),
+  scripts/mot/merge_experts.py, scripts/babel/cl_merge_eval.sbatch, merge_alpha option in cl_student_stage.py (off by
+  default). Design note notes/vinit/design-cl-merge-seq5.md (+ critique), prereg docs/CL_MERGE_SEQ5_PREREGISTRATION.json
+  (+ amendment 1), both before any result.
+- Base cache outputs/cl_merge/base_pi05_libero_expert.npz (19 leaves, stored fp32, sha e73d7909...). First merge-1 job
+  11334714 failed on a stale lock left by the failed smoke 11334691; base extracted by hand inside 11334716, merge-1
+  resubmitted as 11334954/55.
+- Merge evals (VRAM_96GB, all 5 tasks, out outputs/cl_merge/20261130T0730Z_seq5-merge-{1..5}): merge-1 ta-avg k2-5
+  (+ scale1.0-t35 check) 11334954/55; merge-2 ties k2-5 11334716 RUNNING; merge-3 magmax k2-5 11334718/19;
+  merge-4 lam selection + ta-l0.4/0.6 11334720/21; merge-5 ta-l0.8/1.0, scale0.2 per task, scale0.0 floor 11334722/23.
+- MTC training (NO_EVAL, 0.74 s/step on RTX PRO 6000): mtc-a0.5 11334710 (outputs/cl_mot/20261130T065945Z_seq5-mtc-a0.5),
+  mtc-a1k 11334712 (20261130T070208Z_seq5-mtc-a1k). Health 02:25:46 -> 02:28:16: 1894 -> 2000 (stage 2 done) and
+  1699 -> 1926 steps. Joint evals queued afterok: 11335121 (a0.5), 11335122 (a1k), lists in
+  outputs/cl_mot_eval/20261130T0730Z_seq5-mtc-a*/list.txt (final k2-5 on all tasks, trained k2-5 on own task).
+- First diagnostics (ties-k2): cos(tau_t035, tau_t063) = 0.083, sign conflicts 47% of coords, bf16-erased 2e-5.
+
+## Previous CURRENT (2026-11-30 01:15 EST): seq5 study complete
 - Primary joint eval 11329201 COMPLETED (06:05:49, 2625 rows). All joint evals done; analysis
   notes/vinit/reports/seq5_report_final.md (scripts/mot/seq5_analyze.py on outputs/cl_mot_eval/*/eval.jsonl).
 - Oracle (each teacher on its own task, joint eval): t035 24, t063 24, t042 25, t003 25, t016 22; old-task oracle 98/100.
