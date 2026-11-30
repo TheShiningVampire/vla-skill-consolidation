@@ -1,6 +1,19 @@
 # Vinit: MoT experts, weight merging, OPD (state as of 2026-11-27 23:59 EST)
 
-## CURRENT (2026-11-29 03:30 EST): read this first
+## CURRENT (2026-11-30 01:15 EST): seq5 study complete
+- Primary joint eval 11329201 COMPLETED (06:05:49, 2625 rows). All joint evals done; analysis
+  notes/vinit/reports/seq5_report_final.md (scripts/mot/seq5_analyze.py on outputs/cl_mot_eval/*/eval.jsonl).
+- Oracle (each teacher on its own task, joint eval): t035 24, t063 24, t042 25, t003 25, t016 22; old-task oracle 98/100.
+- Verdicts: P1 PASS (seqbc 0 <= 98-16), C2 PASS (opd0 79.3 vs seqbc 0, p=2.3e-72), C3 FAIL (opd0 - lwf0 = 6.0 < 8,
+  p=0.043), S1-S4 PASS. Stage-5 numbers unchanged from the partial report.
+- Terminology: our "OPD" = offline expert-guided distillation during BC (proposal Axis 2), not on-policy.
+- Not done: weight merging (no branch, no runs), routing; docs/CL_MOT_SEQ5_RESULTS.md not yet written.
+- Shared pages: results https://claude.ai/artifact/WgNZD4gHpWwvpxJnobKkYU, loss equations
+  https://claude.ai/artifact/7ZyDJACVUY4Ky8nfzSSaHJ, replay buffer https://claude.ai/artifact/UuLRbwYPDatrj5imTAMV35.
+- Open idea (untested): opd0 retains because swap samples stop the action expert from ignoring the instruction.
+  Cheap check: velocity error to old teachers on real old-task frames across stages, seqbc vs opd0.
+
+## Previous CURRENT (2026-11-29 03:30 EST)
 - katef cap: at most 12 of our jobs on katef (Vinit, 02:50). Preempt unlimited.
 - Running on katef (24 h, VRAM_96GB): seqbc 11318510 (stage 5 at 1905/2000), opd0 11318512 (stage 4 done, 3 stages),
   lwf0 11318514 (stage 4 at 1966); seqbc-s1 11319981 (48 GB Ada, stage 2 at 1297). Run dirs
