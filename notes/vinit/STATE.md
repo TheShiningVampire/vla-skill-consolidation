@@ -38,6 +38,11 @@
   outputs/cl_mot_eval/20261129T2245Z_seq5-primary): 11329201/02, afterany on opd-r1000 and lwf-r10 stage 5.
 - 19:10: ALL 16 TRAINING RUNS DONE. In-job stage-5: opd-r1000 24 25 25 24 | 21 (old mean 24.5); lwf-r10 18 7 7 11 | 23
   (10.75). Primary joint eval 11329201 RUNNING (started ~19:00, ~7 h). Matrix 3 done; 4/5 running.
+- 21:05: matrix jobs 1-5 COMPLETED (all RTX PRO 6000; stage-1 anchor identical in all 6 joint jobs). In-job rows
+  from non-RTX-PRO runs (x9-24 Ada, u9-28) differ per start from the joint eval (e.g. lwf-r10-k4 t042 13 vs 18), so
+  only joint-eval numbers count. Analysis: scripts/mot/seq5_analyze.py (commit e47bba8). Retention is out of 100
+  (sum of 4 old tasks); in-job preview: C2 PASS, C3 FAIL (+6.3, p 0.035), S1 PASS, S2 FAIL (+10, p 0.072), S3 PASS,
+  S4 PASS. Primary 750/2625 rows at 21:00, ETA ~02:00.
 
 ## Previous CURRENT (2026-11-29 00:45 EST)
 - n10 teachers DONE and on HF `n10/` + `index_n10.json` (5 x 1,720,399,674 B checked). Chosen step, held-out ODE/SDE
